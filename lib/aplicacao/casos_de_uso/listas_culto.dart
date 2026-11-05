@@ -10,12 +10,16 @@ import '../../dominio/objetos_de_valor/data_culto.dart';
 import '../../dominio/objetos_de_valor/id_musica.dart';
 import '../../dominio/objetos_de_valor/id_ministrante.dart';
 import '../../dominio/objetos_de_valor/id_versao_musica.dart';
+import '../../dominio/objetos_de_valor/tom.dart';
 import '../../dominio/repositorios/repositorio_listas_culto.dart';
 import '../../dominio/repositorios/repositorio_ministrantes.dart';
 import '../../dominio/repositorios/repositorio_versoes_musicas.dart';
 import '../portas/consulta_detalhe_lista_culto.dart';
 import '../portas/gerador_id_item_lista_culto.dart';
 import '../portas/gerador_id_lista_culto.dart';
+import '../portas/consulta_preferencias_tom_execucao.dart';
+import '../portas/consulta_ultimos_tons_historicos.dart';
+import '../portas/consulta_versoes_principais.dart';
 
 class CriarListaCulto {
   CriarListaCulto(
@@ -124,36 +128,161 @@ class CarregarDetalheListaCulto {
       _consulta.carregar(idLista);
 }
 
-class AdicionarMusicaAListaCulto {
-  const AdicionarMusicaAListaCulto(
-    this._repositorio,
-    this._geradorId, {
-    this._repositorioVersoes,
+class ResultadoAdicaoMusicasAListaCulto {
+  const ResultadoAdicaoMusicasAListaCulto({
+    required this.adicionadas,
+    required this.ignoradas,
   });
 
-  final RepositorioListasCulto _repositorio;
-  final GeradorIdItemListaCulto _geradorId;
-  final RepositorioVersoesMusicas? _repositorioVersoes;
+  final List<ItemListaCulto> adicionadas;
+  final Set<IdMusica> ignoradas;
+}
+
+class AdicionarMusicasAListaCulto {
+  const AdicionarMusicasAListaCulto({
+    required RepositorioListasCulto repositorioListas,
+    required this.geradorId,
+    required ConsultaVersoesPrincipais consultaVersoesPrincipais,
+    required ConsultaUltimosTonsHistoricos consultaHistorico,
+    required ConsultaPreferenciasTomExecucao consultaPreferencias,
+    required RepositorioVersoesMusicas repositorioVersoes,
+  }) : _listas = repositorioListas,
+       _versoesPrincipais = consultaVersoesPrincipais,
+       _historico = consultaHistorico,
+       _preferencias = consultaPreferencias,
+       _versoes = repositorioVersoes;
+
+  final RepositorioListasCulto _listas;
+  final GeradorIdItemListaCulto geradorId;
+  final ConsultaVersoesPrincipais _versoesPrincipais;
+  final ConsultaUltimosTonsHistoricos _historico;
+  final ConsultaPreferenciasTomExecucao _preferencias;
+  final RepositorioVersoesMusicas _versoes;
+
+  Future<ResultadoAdicaoMusicasAListaCulto> executar(
+    IdListaCulto idLista,
+    Iterable<IdMusica> idsMusicas, {
+    bool ignorarJaPresentes = true,
+  }) async {
+    final lista = await _listas.obterPorId(idLista);
+    if (lista == null) throw ListaCultoNaoEncontrada(idLista);
+    final existentes = await _listas.listarItens(idLista);
+    final idsExistentes = existentes.map((item) => item.idMusica).toSet();
+    final selecionadas = <IdMusica>[];
+    final vistas = <IdMusica>{};
+    final ignoradas = <IdMusica>{};
+    for (final idMusica in idsMusicas) {
+      if (!vistas.add(idMusica)) {
+        ignoradas.add(idMusica);
+      } else if (ignorarJaPresentes && idsExistentes.contains(idMusica)) {
+        ignoradas.add(idMusica);
+      } else {
+        selecionadas.add(idMusica);
+      }
+    }
+    if (selecionadas.isEmpty) {
+      return ResultadoAdicaoMusicasAListaCulto(
+        adicionadas: const [],
+        ignoradas: Set.unmodifiable(ignoradas),
+      );
+    }
+
+    final principais = await _versoesPrincipais.consultar(
+      selecionadas.toSet(),
+    );
+    for (final idMusica in selecionadas) {
+      if (!principais.containsKey(idMusica)) {
+        throw StateError('Música sem versão principal: ${idMusica.valor}.');
+      }
+    }
+    final idsVersoes = principais.values.toSet();
+    final historico = lista.idMinistrante == null
+        ? const <IdVersaoMusica, Tom>{}
+        : await _historico.consultar(
+            idMinistrante: lista.idMinistrante!,
+            idsVersoes: idsVersoes,
+          );
+    final semHistorico = idsVersoes.difference(historico.keys.toSet());
+    final preferencias = await _preferencias.consultar(semHistorico);
+    final semPreferencia = semHistorico.difference(preferencias.keys.toSet());
+    final originais = <IdVersaoMusica, Tom>{};
+    await Future.wait(
+      semPreferencia.map((idVersao) async {
+        final versao = await _versoes.obterVersaoPorId(idVersao);
+        if (versao == null) throw VersaoMusicaNaoEncontrada(idVersao);
+        originais[idVersao] = versao.tomOriginal;
+      }),
+    );
+
+    final adicionadas = <ItemListaCulto>[];
+    for (var indice = 0; indice < selecionadas.length; indice++) {
+      final idMusica = selecionadas[indice];
+      final idVersao = principais[idMusica]!;
+      adicionadas.add(
+        ItemListaCulto(
+          id: geradorId.gerar(),
+          idLista: idLista,
+          idMusica: idMusica,
+          idVersaoMusica: idVersao,
+          posicao: existentes.length + indice,
+          tom:
+              historico[idVersao] ??
+              preferencias[idVersao] ??
+              originais[idVersao],
+        ),
+      );
+    }
+    await _listas.adicionarItens(adicionadas);
+    return ResultadoAdicaoMusicasAListaCulto(
+      adicionadas: List.unmodifiable(adicionadas),
+      ignoradas: Set.unmodifiable(ignoradas),
+    );
+  }
+}
+
+class AdicionarMusicaAListaCulto {
+  const AdicionarMusicaAListaCulto(this._adicionarEmLote);
+
+  final AdicionarMusicasAListaCulto _adicionarEmLote;
 
   Future<ItemListaCulto> executar(
     IdListaCulto idLista,
     IdMusica idMusica,
   ) async {
-    final itens = await _repositorio.listarItens(idLista);
-    final versaoPrincipal = await _repositorioVersoes?.obterPrincipalPorMusica(
-      idMusica,
+    final resultado = await _adicionarEmLote.executar(
+      idLista,
+      [idMusica],
+      ignorarJaPresentes: false,
     );
-    final idVersaoMusica =
-        versaoPrincipal?.id ?? IdVersaoMusica(idMusica.valor);
-    final item = ItemListaCulto(
-      id: _geradorId.gerar(),
-      idLista: idLista,
-      idMusica: idMusica,
-      idVersaoMusica: idVersaoMusica,
-      posicao: itens.length,
+    return resultado.adicionadas.single;
+  }
+}
+
+class AtualizarTomItemListaCulto {
+  const AtualizarTomItemListaCulto(this._listas);
+
+  final RepositorioListasCulto _listas;
+
+  Future<ItemListaCulto> executar(
+    IdListaCulto idLista,
+    IdItemListaCulto idItem,
+    Tom tom,
+  ) async {
+    final itens = await _listas.listarItens(idLista);
+    ItemListaCulto? item;
+    for (final candidato in itens) {
+      if (candidato.id == idItem) item = candidato;
+    }
+    if (item == null) throw ItemListaCultoNaoEncontrado(idItem);
+    await _listas.atualizarTomItem(idLista, idItem, tom);
+    return ItemListaCulto(
+      id: item.id,
+      idLista: item.idLista,
+      idMusica: item.idMusica,
+      idVersaoMusica: item.idVersaoMusica,
+      posicao: item.posicao,
+      tom: tom,
     );
-    await _repositorio.adicionarItem(item);
-    return item;
   }
 }
 

@@ -1,14 +1,21 @@
 import 'package:appcifras/aplicacao/casos_de_uso/ciclo_vida_versoes_musicas.dart';
+import 'package:appcifras/aplicacao/casos_de_uso/classificacao_musica.dart';
 import 'package:appcifras/aplicacao/casos_de_uso/editar_versao_musica.dart';
 import 'package:appcifras/aplicacao/casos_de_uso/listas_culto.dart';
 import 'package:appcifras/aplicacao/casos_de_uso/musicas.dart';
 import 'package:appcifras/aplicacao/casos_de_uso/versoes_musicas.dart';
 import 'package:appcifras/aplicacao/casos_de_uso/tom_execucao.dart';
 import 'package:appcifras/aplicacao/portas/consulta_detalhe_lista_culto.dart';
+import 'package:appcifras/aplicacao/portas/consulta_preferencias_tom_execucao.dart';
+import 'package:appcifras/aplicacao/portas/consulta_ultimos_tons_historicos.dart';
+import 'package:appcifras/aplicacao/portas/consulta_versoes_principais.dart';
+import 'package:appcifras/aplicacao/biblioteca/item_biblioteca.dart';
 import 'package:appcifras/aplicacao/portas/gerador_id_item_lista_culto.dart';
 import 'package:appcifras/aplicacao/portas/gerador_id_lista_culto.dart';
 import 'package:appcifras/aplicacao/portas/gerador_id_versao_musica.dart';
 import 'package:appcifras/aplicacao/portas/repositorio_tom_execucao.dart';
+import 'package:appcifras/aplicacao/portas/repositorio_classificacao_musica.dart';
+import 'package:appcifras/aplicacao/pesquisa/normalizacao_pesquisa.dart';
 import 'package:appcifras/apresentacao/listas_culto/tela_listas_culto.dart';
 import 'package:appcifras/dominio/entidades/item_lista_culto.dart';
 import 'package:appcifras/dominio/entidades/lista_culto.dart';
@@ -20,8 +27,10 @@ import 'package:appcifras/dominio/objetos_de_valor/id_lista_culto.dart';
 import 'package:appcifras/dominio/objetos_de_valor/id_musica.dart';
 import 'package:appcifras/dominio/objetos_de_valor/id_ministrante.dart';
 import 'package:appcifras/dominio/objetos_de_valor/id_versao_musica.dart';
+import 'package:appcifras/dominio/objetos_de_valor/energia_musica.dart';
 import 'package:appcifras/dominio/objetos_de_valor/nota.dart';
 import 'package:appcifras/dominio/objetos_de_valor/tom.dart';
+import 'package:appcifras/dominio/objetos_de_valor/tag_musica.dart';
 import 'package:appcifras/dominio/repositorios/repositorio_listas_culto.dart';
 import 'package:appcifras/dominio/repositorios/repositorio_musicas.dart';
 import 'package:appcifras/dominio/repositorios/repositorio_versoes_musicas.dart';
@@ -227,6 +236,8 @@ void main() {
     await tester.tap(find.byTooltip('Adicionar músicas'));
     await tester.pumpAndSettle();
 
+    expect(cenario.musicas.listagensCompletas, 0);
+
     final caminho = find.byKey(const ValueKey('selecionar-musica-1'));
     final esperanca = find.byKey(const ValueKey('selecionar-musica-2'));
     final seletorCaminho = tester.widget<CheckboxListTile>(caminho);
@@ -334,6 +345,26 @@ void main() {
     expect(find.text('Esperança'), findsOneWidget);
   });
 
+  testWidgets('seletor leve preserva filtros de Energia e Tags', (tester) async {
+    final cenario = _Cenario()..criarLista('Culto');
+    await cenario.montar(tester);
+    await tester.tap(find.byKey(const ValueKey('lista-lista-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Adicionar músicas'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('abrir-filtros-seletor')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('seletor-energia-calma')));
+    await tester.tap(find.byKey(const ValueKey('seletor-tag-ceia')));
+    await tester.tap(find.widgetWithText(FilledButton, 'Aplicar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Caminho'), findsOneWidget);
+    expect(find.text('Esperança'), findsNothing);
+    expect(cenario.musicas.listagensCompletas, 0);
+  });
+
   testWidgets(
     'troca versão do item, omite arquivadas e abre a referência concreta',
     (tester) async {
@@ -430,12 +461,25 @@ class _Cenario {
         _musica('musica-3', 'Coração', 'Outra Banda'),
       ]) {
     versoes = _RepositorioVersoesVazio(musicas.musicas);
+    classificacoes.definir(
+      IdMusica('musica-1'),
+      ClassificacaoMusica(
+        energia: EnergiaMusica.calma,
+        tags: [TagMusica('Ceia')],
+      ),
+    );
+    classificacoes.definir(
+      IdMusica('musica-2'),
+      const ClassificacaoMusica(energia: EnergiaMusica.animada),
+    );
   }
 
   final _RepositorioListasFake listas = _RepositorioListasFake();
   final _RepositorioMusicasFake musicas;
   late final _RepositorioVersoesVazio versoes;
   final _RepositorioTomExecucaoFake toms = _RepositorioTomExecucaoFake();
+  final _RepositorioClassificacaoFake classificacoes =
+      _RepositorioClassificacaoFake();
   var _proximoIdItem = 1;
 
   void criarLista(String nome) {
@@ -485,9 +529,13 @@ class _Cenario {
           carregarDetalheListaCulto: CarregarDetalheListaCulto(
             _ConsultaDetalheListaCultoFake(listas, musicas, versoes),
           ),
-          adicionarMusicaAListaCulto: AdicionarMusicaAListaCulto(
-            listas,
-            _GeradorItemFake(_gerarIdItem),
+          adicionarMusicasAListaCulto: AdicionarMusicasAListaCulto(
+            repositorioListas: listas,
+            geradorId: _GeradorItemFake(_gerarIdItem),
+            consultaVersoesPrincipais: versoes,
+            consultaHistorico: const _ConsultaHistoricoVazia(),
+            consultaPreferencias: toms,
+            repositorioVersoes: versoes,
           ),
           removerItemListaCulto: RemoverItemListaCulto(listas),
           trocarVersaoItemListaCulto: TrocarVersaoItemListaCulto(
@@ -496,7 +544,12 @@ class _Cenario {
           ),
           listarVersoesMusica: ListarVersoesMusica(versoes),
           reordenarItensListaCulto: ReordenarItensListaCulto(listas),
-          listarMusicas: ListarMusicas(musicas),
+          listarItensBiblioteca: ListarItensBiblioteca(
+            _RepositorioConsultaBibliotecaFake(musicas.musicas),
+          ),
+          listarClassificacoesMusicas: ListarClassificacoesMusicas(
+            classificacoes,
+          ),
           obterMusicaPorId: ObterMusicaPorId(musicas),
           atualizarMusica: AtualizarMusica(
             repositorio: musicas,
@@ -563,6 +616,13 @@ class _RepositorioListasFake implements RepositorioListasCulto {
   Future<void> adicionarItem(ItemListaCulto item) async {
     adicoes.add(item);
     _itens.putIfAbsent(item.idLista, () => []).add(item);
+  }
+
+  @override
+  Future<void> adicionarItens(List<ItemListaCulto> itens) async {
+    for (final item in itens) {
+      await adicionarItem(item);
+    }
   }
 
   @override
@@ -638,6 +698,26 @@ class _RepositorioListasFake implements RepositorioListasCulto {
       idMusica: item.idMusica,
       idVersaoMusica: idVersaoMusica,
       posicao: item.posicao,
+      tom: item.tom,
+    );
+  }
+
+  @override
+  Future<void> atualizarTomItem(
+    IdListaCulto idLista,
+    IdItemListaCulto idItem,
+    Tom tom,
+  ) async {
+    final itens = _itens[idLista]!;
+    final indice = itens.indexWhere((item) => item.id == idItem);
+    final item = itens[indice];
+    itens[indice] = ItemListaCulto(
+      id: item.id,
+      idLista: item.idLista,
+      idMusica: item.idMusica,
+      idVersaoMusica: item.idVersaoMusica,
+      posicao: item.posicao,
+      tom: tom,
     );
   }
 
@@ -747,7 +827,8 @@ class _RepositorioMusicasFake implements RepositorioMusicas {
   }
 }
 
-class _RepositorioVersoesVazio implements RepositorioVersoesMusicas {
+class _RepositorioVersoesVazio
+    implements RepositorioVersoesMusicas, ConsultaVersoesPrincipais {
   _RepositorioVersoesVazio(Iterable<Musica> musicas)
     : _versoes = {
         for (final musica in musicas)
@@ -775,6 +856,15 @@ class _RepositorioVersoesVazio implements RepositorioVersoesMusicas {
       _versoes[id];
 
   @override
+  Future<Map<IdMusica, IdVersaoMusica>> consultar(
+    Set<IdMusica> idsMusicas,
+  ) async => {
+    for (final versao in _versoes.values)
+      if (versao.principal && idsMusicas.contains(versao.idMusica))
+        versao.idMusica: versao.id,
+  };
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -783,12 +873,25 @@ class _GeradorVersaoVazio implements GeradorIdVersaoMusica {
   IdVersaoMusica gerar() => IdVersaoMusica('versao-vazia');
 }
 
-class _RepositorioTomExecucaoFake implements RepositorioTomExecucao {
+class _RepositorioTomExecucaoFake
+    implements RepositorioTomExecucao, ConsultaPreferenciasTomExecucao {
   final Map<IdVersaoMusica, Tom> _tons = {};
 
   @override
   Future<Tom?> obterUltimoTom(IdVersaoMusica idVersaoMusica) async =>
       _tons[idVersaoMusica];
+
+  @override
+  Future<Map<IdVersaoMusica, Tom>> consultar(
+    Set<IdVersaoMusica> idsVersoes,
+  ) async {
+    final resultado = <IdVersaoMusica, Tom>{};
+    for (final id in idsVersoes) {
+      final tom = _tons[id];
+      if (tom != null) resultado[id] = tom;
+    }
+    return resultado;
+  }
 
   @override
   Future<void> removerUltimoTom(IdVersaoMusica idVersaoMusica) async {
@@ -799,4 +902,58 @@ class _RepositorioTomExecucaoFake implements RepositorioTomExecucao {
   Future<void> salvarUltimoTom(IdVersaoMusica idVersaoMusica, Tom tom) async {
     _tons[idVersaoMusica] = tom;
   }
+}
+
+class _ConsultaHistoricoVazia implements ConsultaUltimosTonsHistoricos {
+  const _ConsultaHistoricoVazia();
+
+  @override
+  Future<Map<IdVersaoMusica, Tom>> consultar({
+    required IdMinistrante idMinistrante,
+    required Set<IdVersaoMusica> idsVersoes,
+  }) async => const {};
+}
+
+class _RepositorioConsultaBibliotecaFake
+    implements RepositorioConsultaBiblioteca {
+  _RepositorioConsultaBibliotecaFake(Iterable<Musica> musicas)
+    : _musicas = List.unmodifiable(musicas);
+
+  final List<Musica> _musicas;
+
+  @override
+  Future<List<ItemBiblioteca>> listarItensBiblioteca() async => [
+    for (final musica in _musicas)
+      ItemBiblioteca(
+        idMusica: musica.id,
+        idVersaoPrincipal: musica.versaoPrincipal.id,
+        titulo: musica.titulo,
+        artista: musica.artista,
+        conteudoVisivel: '',
+        tituloNormalizado: normalizarPesquisa(musica.titulo),
+        textoNormalizado: normalizarPesquisa(
+          '${musica.titulo}\n${musica.artista}',
+        ),
+      ),
+  ];
+}
+
+class _RepositorioClassificacaoFake
+    implements RepositorioClassificacaoMusica {
+  final Map<IdMusica, ClassificacaoMusica> _valores = {};
+
+  void definir(IdMusica id, ClassificacaoMusica classificacao) {
+    _valores[id] = classificacao;
+  }
+
+  @override
+  Future<Map<IdMusica, ClassificacaoMusica>> listar() async =>
+      Map.unmodifiable(_valores);
+
+  @override
+  Future<ClassificacaoMusica> obter(IdMusica idMusica) async =>
+      _valores[idMusica] ?? const ClassificacaoMusica();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

@@ -1,6 +1,9 @@
 import 'package:appcifras/aplicacao/casos_de_uso/listas_culto.dart';
 import 'package:appcifras/aplicacao/portas/gerador_id_item_lista_culto.dart';
 import 'package:appcifras/aplicacao/portas/gerador_id_lista_culto.dart';
+import 'package:appcifras/aplicacao/portas/consulta_preferencias_tom_execucao.dart';
+import 'package:appcifras/aplicacao/portas/consulta_ultimos_tons_historicos.dart';
+import 'package:appcifras/aplicacao/portas/consulta_versoes_principais.dart';
 import 'package:appcifras/dominio/entidades/item_lista_culto.dart';
 import 'package:appcifras/dominio/entidades/lista_culto.dart';
 import 'package:appcifras/dominio/entidades/ministrante.dart';
@@ -150,9 +153,9 @@ void main() {
     final repositorio = _RepositorioListasCultoFake();
     final idLista = IdListaCulto('lista-1');
     await repositorio.salvar(ListaCulto(id: idLista, nome: 'Culto'));
-    final adicionar = AdicionarMusicaAListaCulto(
-      repositorio,
-      _GeradorItemFake([
+    final adicionar = _criarAdicaoUnitaria(
+      repositorio: repositorio,
+      gerador: _GeradorItemFake([
         IdItemListaCulto('item-1'),
         IdItemListaCulto('item-2'),
         IdItemListaCulto('item-3'),
@@ -193,9 +196,10 @@ void main() {
     final versao = _versaoPrincipal(idMusica, IdVersaoMusica('versao-1'));
     await repositorio.salvar(ListaCulto(id: idLista, nome: 'Culto'));
 
-    final item = await AdicionarMusicaAListaCulto(
-      repositorio,
-      _GeradorItemFake([IdItemListaCulto('item-1')]),
+    final item = await _criarAdicaoUnitaria(
+      repositorio: repositorio,
+      gerador: _GeradorItemFake([IdItemListaCulto('item-1')]),
+      principais: {idMusica: versao.id},
       repositorioVersoes: _RepositorioVersoesFake(versao),
     ).executar(idLista, idMusica);
 
@@ -309,6 +313,62 @@ class _GeradorListaFake implements GeradorIdListaCulto {
   IdListaCulto gerar() => _id;
 }
 
+AdicionarMusicaAListaCulto _criarAdicaoUnitaria({
+  required RepositorioListasCulto repositorio,
+  required GeradorIdItemListaCulto gerador,
+  Map<IdMusica, IdVersaoMusica>? principais,
+  RepositorioVersoesMusicas? repositorioVersoes,
+}) => AdicionarMusicaAListaCulto(
+  AdicionarMusicasAListaCulto(
+    repositorioListas: repositorio,
+    geradorId: gerador,
+    consultaVersoesPrincipais: _ConsultaVersoesPrincipaisFake(principais),
+    consultaHistorico: const _ConsultaHistoricoVazia(),
+    consultaPreferencias: const _ConsultaPreferenciasPadrao(),
+    repositorioVersoes:
+        repositorioVersoes ?? _RepositorioVersoesColecao(const []),
+  ),
+);
+
+class _ConsultaVersoesPrincipaisFake implements ConsultaVersoesPrincipais {
+  const _ConsultaVersoesPrincipaisFake(this._principais);
+
+  final Map<IdMusica, IdVersaoMusica>? _principais;
+
+  @override
+  Future<Map<IdMusica, IdVersaoMusica>> consultar(
+    Set<IdMusica> idsMusicas,
+  ) async => {
+    for (final id in idsMusicas)
+      id: _principais?[id] ?? IdVersaoMusica(id.valor),
+  };
+}
+
+class _ConsultaHistoricoVazia implements ConsultaUltimosTonsHistoricos {
+  const _ConsultaHistoricoVazia();
+
+  @override
+  Future<Map<IdVersaoMusica, Tom>> consultar({
+    required IdMinistrante idMinistrante,
+    required Set<IdVersaoMusica> idsVersoes,
+  }) async => const {};
+}
+
+class _ConsultaPreferenciasPadrao
+    implements ConsultaPreferenciasTomExecucao {
+  const _ConsultaPreferenciasPadrao();
+
+  static const tom = Tom(
+    notaFundamental: Nota(nome: NomeNota.c),
+    modo: ModoTom.maior,
+  );
+
+  @override
+  Future<Map<IdVersaoMusica, Tom>> consultar(
+    Set<IdVersaoMusica> idsVersoes,
+  ) async => {for (final id in idsVersoes) id: tom};
+}
+
 class _GeradorItemFake implements GeradorIdItemListaCulto {
   _GeradorItemFake(this._ids);
 
@@ -325,6 +385,13 @@ class _RepositorioListasCultoFake implements RepositorioListasCulto {
   @override
   Future<void> adicionarItem(ItemListaCulto item) async {
     _itens.putIfAbsent(item.idLista, () => []).add(item);
+  }
+
+  @override
+  Future<void> adicionarItens(List<ItemListaCulto> itens) async {
+    for (final item in itens) {
+      await adicionarItem(item);
+    }
   }
 
   @override
@@ -410,6 +477,25 @@ class _RepositorioListasCultoFake implements RepositorioListasCulto {
       idVersaoMusica: idVersaoMusica,
       posicao: item.posicao,
       tom: item.tom,
+    );
+  }
+
+  @override
+  Future<void> atualizarTomItem(
+    IdListaCulto idLista,
+    IdItemListaCulto idItem,
+    Tom tom,
+  ) async {
+    final itens = _itens[idLista]!;
+    final indice = itens.indexWhere((item) => item.id == idItem);
+    final item = itens[indice];
+    itens[indice] = ItemListaCulto(
+      id: item.id,
+      idLista: item.idLista,
+      idMusica: item.idMusica,
+      idVersaoMusica: item.idVersaoMusica,
+      posicao: item.posicao,
+      tom: tom,
     );
   }
 

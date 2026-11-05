@@ -284,6 +284,94 @@ void main() {
     },
   );
 
+  test('inclusão batch reverte todo o lote se uma inserção falhar', () async {
+    final lista = ListaCulto(id: IdListaCulto('lista-batch'), nome: 'Culto');
+    await repositorio.salvar(lista);
+    await inserirMusicaIndice('musica-a');
+    await inserirMusicaIndice('musica-b');
+    await repositorio.adicionarItem(
+      ItemListaCulto(
+        id: IdItemListaCulto('item-existente'),
+        idLista: lista.id,
+        idMusica: IdMusica('musica-a'),
+        idVersaoMusica: IdVersaoMusica('musica-a'),
+        posicao: 0,
+      ),
+    );
+
+    await expectLater(
+      repositorio.adicionarItens([
+        ItemListaCulto(
+          id: IdItemListaCulto('item-a'),
+          idLista: lista.id,
+          idMusica: IdMusica('musica-a'),
+          idVersaoMusica: IdVersaoMusica('musica-a'),
+          posicao: 1,
+          tom: const Tom(
+            notaFundamental: Nota(nome: NomeNota.c),
+            modo: ModoTom.maior,
+          ),
+        ),
+        ItemListaCulto(
+          id: IdItemListaCulto('item-existente'),
+          idLista: lista.id,
+          idMusica: IdMusica('musica-b'),
+          idVersaoMusica: IdVersaoMusica('musica-b'),
+          posicao: 2,
+          tom: const Tom(
+            notaFundamental: Nota(nome: NomeNota.d),
+            modo: ModoTom.maior,
+          ),
+        ),
+      ]),
+      throwsA(anything),
+    );
+
+    final itens = await repositorio.listarItens(lista.id);
+    expect(itens, hasLength(1));
+    expect(itens.single.id, IdItemListaCulto('item-existente'));
+  });
+
+  test('atualização explícita de tom preserva versão, posição e outros itens', () async {
+    final lista = ListaCulto(id: IdListaCulto('lista-tom'), nome: 'Culto');
+    await repositorio.salvar(lista);
+    await inserirMusicaIndice('musica-a');
+    await inserirMusicaIndice('musica-b');
+    const tomAnterior = Tom(
+      notaFundamental: Nota(nome: NomeNota.c),
+      modo: ModoTom.maior,
+    );
+    const tomNovo = Tom(
+      notaFundamental: Nota(nome: NomeNota.e),
+      modo: ModoTom.menor,
+    );
+    final primeiro = ItemListaCulto(
+      id: IdItemListaCulto('item-a'),
+      idLista: lista.id,
+      idMusica: IdMusica('musica-a'),
+      idVersaoMusica: IdVersaoMusica('musica-a'),
+      posicao: 0,
+      tom: tomAnterior,
+    );
+    final segundo = ItemListaCulto(
+      id: IdItemListaCulto('item-b'),
+      idLista: lista.id,
+      idMusica: IdMusica('musica-b'),
+      idVersaoMusica: IdVersaoMusica('musica-b'),
+      posicao: 1,
+      tom: tomAnterior,
+    );
+    await repositorio.adicionarItens([primeiro, segundo]);
+
+    await repositorio.atualizarTomItem(lista.id, primeiro.id, tomNovo);
+
+    final itens = await repositorio.listarItens(lista.id);
+    expect(itens.first.idVersaoMusica, primeiro.idVersaoMusica);
+    expect(itens.first.posicao, 0);
+    expect(itens.first.tom, tomNovo);
+    expect(itens.last, segundo);
+  });
+
   test(
     'atualiza somente a versão do item preservando música e posição',
     () async {
@@ -298,11 +386,17 @@ void main() {
         principal: false,
         arquivada: false,
       );
-      final original = item(
-        id: 'item-1',
+      const tom = Tom(
+        notaFundamental: Nota(nome: NomeNota.g),
+        modo: ModoTom.maior,
+      );
+      final original = ItemListaCulto(
+        id: IdItemListaCulto('item-1'),
         idLista: lista.id,
-        idMusica: 'musica-1',
+        idMusica: IdMusica('musica-1'),
+        idVersaoMusica: IdVersaoMusica('musica-1'),
         posicao: 0,
+        tom: tom,
       );
       await repositorio.adicionarItem(original);
 
@@ -317,6 +411,7 @@ void main() {
       expect(atualizado.idMusica, original.idMusica);
       expect(atualizado.posicao, original.posicao);
       expect(atualizado.idVersaoMusica, IdVersaoMusica('alternativa'));
+      expect(atualizado.tom, tom);
     },
   );
 

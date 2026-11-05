@@ -213,6 +213,9 @@ class _RepositorioListasCultoVazio implements RepositorioListasCulto {
   Future<void> adicionarItem(ItemListaCulto item) async {}
 
   @override
+  Future<void> adicionarItens(List<ItemListaCulto> itens) async {}
+
+  @override
   Future<void> atualizarContexto(
     IdListaCulto id, {
     required DataCulto? data,
@@ -245,6 +248,13 @@ class _RepositorioListasCultoVazio implements RepositorioListasCulto {
     IdListaCulto idLista,
     IdItemListaCulto idItem,
     IdVersaoMusica idVersaoMusica,
+  ) async {}
+
+  @override
+  Future<void> atualizarTomItem(
+    IdListaCulto idLista,
+    IdItemListaCulto idItem,
+    Tom tom,
   ) async {}
 
   @override

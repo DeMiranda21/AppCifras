@@ -5,6 +5,7 @@ import '../objetos_de_valor/id_lista_culto.dart';
 import '../objetos_de_valor/data_culto.dart';
 import '../objetos_de_valor/id_ministrante.dart';
 import '../objetos_de_valor/id_versao_musica.dart';
+import '../objetos_de_valor/tom.dart';
 
 abstract interface class RepositorioListasCulto {
   Future<void> salvar(ListaCulto lista);
@@ -27,12 +28,20 @@ abstract interface class RepositorioListasCulto {
 
   Future<void> adicionarItem(ItemListaCulto item);
 
+  Future<void> adicionarItens(List<ItemListaCulto> itens);
+
   Future<void> removerItem(IdListaCulto idLista, IdItemListaCulto idItem);
 
   Future<void> atualizarVersaoItem(
     IdListaCulto idLista,
     IdItemListaCulto idItem,
     IdVersaoMusica idVersaoMusica,
+  );
+
+  Future<void> atualizarTomItem(
+    IdListaCulto idLista,
+    IdItemListaCulto idItem,
+    Tom tom,
   );
 
   Future<void> reordenarItens(

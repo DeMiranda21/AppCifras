@@ -3,16 +3,19 @@ import 'package:flutter/material.dart';
 import '../../aplicacao/diagnostico/medicao_desempenho_visualizacao.dart';
 
 import '../../aplicacao/casos_de_uso/editar_versao_musica.dart';
+import '../../aplicacao/casos_de_uso/classificacao_musica.dart';
 import '../../aplicacao/casos_de_uso/listas_culto.dart';
 import '../../aplicacao/casos_de_uso/musicas.dart';
 import '../../aplicacao/casos_de_uso/tom_execucao.dart';
 import '../../aplicacao/casos_de_uso/versoes_musicas.dart';
 import '../../aplicacao/portas/consulta_detalhe_lista_culto.dart';
+import '../../aplicacao/biblioteca/item_biblioteca.dart';
+import '../../aplicacao/pesquisa/servico_pesquisa_musicas.dart';
+import '../../dominio/objetos_de_valor/energia_musica.dart';
+import '../../dominio/objetos_de_valor/tag_musica.dart';
 import '../../dominio/entidades/lista_culto.dart';
-import '../../dominio/entidades/musica.dart';
 import '../../dominio/entidades/versao_musica.dart';
 import '../../dominio/objetos_de_valor/id_musica.dart';
-import '../compartilhado/normalizacao_pesquisa.dart';
 import '../musica/contexto_navegacao_lista_culto.dart';
 import '../musica/tela_visualizacao_musica.dart';
 
@@ -21,12 +24,13 @@ class TelaDetalheListaCulto extends StatefulWidget {
     super.key,
     required this.lista,
     required this.carregarDetalheListaCulto,
-    required this.adicionarMusicaAListaCulto,
+    required this.adicionarMusicasAListaCulto,
     required this.removerItemListaCulto,
     required this.trocarVersaoItemListaCulto,
     required this.reordenarItensListaCulto,
     required this.listarVersoesMusica,
-    required this.listarMusicas,
+    required this.listarItensBiblioteca,
+    this.listarClassificacoesMusicas,
     required this.obterMusicaPorId,
     required this.atualizarMusica,
     required this.editarVersaoMusica,
@@ -39,12 +43,13 @@ class TelaDetalheListaCulto extends StatefulWidget {
 
   final ListaCulto lista;
   final CarregarDetalheListaCulto carregarDetalheListaCulto;
-  final AdicionarMusicaAListaCulto adicionarMusicaAListaCulto;
+  final AdicionarMusicasAListaCulto adicionarMusicasAListaCulto;
   final RemoverItemListaCulto removerItemListaCulto;
   final TrocarVersaoItemListaCulto trocarVersaoItemListaCulto;
   final ListarVersoesMusica listarVersoesMusica;
   final ReordenarItensListaCulto reordenarItensListaCulto;
-  final ListarMusicas listarMusicas;
+  final ListarItensBiblioteca listarItensBiblioteca;
+  final ListarClassificacoesMusicas? listarClassificacoesMusicas;
   final ObterMusicaPorId obterMusicaPorId;
   final EditarVersaoMusica editarVersaoMusica;
   final AtualizarMusica atualizarMusica;
@@ -84,7 +89,8 @@ class _TelaDetalheListaCultoState extends State<TelaDetalheListaCulto> {
     final selecionadas = await Navigator.of(context).push<List<IdMusica>>(
       MaterialPageRoute<List<IdMusica>>(
         builder: (context) => _TelaSelecionarMusicas(
-          listarMusicas: widget.listarMusicas,
+          listarItensBiblioteca: widget.listarItensBiblioteca,
+          listarClassificacoesMusicas: widget.listarClassificacoesMusicas,
           idsMusicasJaAdicionadas: {
             for (final item in itensAtuais) item.item.idMusica,
           },
@@ -94,12 +100,10 @@ class _TelaDetalheListaCultoState extends State<TelaDetalheListaCulto> {
     if (selecionadas == null || selecionadas.isEmpty) return;
 
     try {
-      for (final idMusica in selecionadas) {
-        await widget.adicionarMusicaAListaCulto.executar(
-          widget.lista.id,
-          idMusica,
-        );
-      }
+      await widget.adicionarMusicasAListaCulto.executar(
+        widget.lista.id,
+        selecionadas,
+      );
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -381,11 +385,13 @@ class _EstadoItensVazio extends StatelessWidget {
 
 class _TelaSelecionarMusicas extends StatefulWidget {
   const _TelaSelecionarMusicas({
-    required this.listarMusicas,
+    required this.listarItensBiblioteca,
+    required this.listarClassificacoesMusicas,
     required this.idsMusicasJaAdicionadas,
   });
 
-  final ListarMusicas listarMusicas;
+  final ListarItensBiblioteca listarItensBiblioteca;
+  final ListarClassificacoesMusicas? listarClassificacoesMusicas;
   final Set<IdMusica> idsMusicasJaAdicionadas;
 
   @override
@@ -393,14 +399,17 @@ class _TelaSelecionarMusicas extends StatefulWidget {
 }
 
 class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
-  late Future<List<Musica>> _musicas;
+  static const _pesquisaMusicas = ServicoPesquisaMusicas();
+  late Future<IndicePesquisaMusicas<ItemBiblioteca>> _indice;
   final _pesquisa = TextEditingController();
   final _selecionadas = <IdMusica>[];
+  EnergiaMusica? _energia;
+  Set<TagMusica> _tags = {};
 
   @override
   void initState() {
     super.initState();
-    _musicas = widget.listarMusicas.executar();
+    _indice = _carregarIndice();
     _pesquisa.addListener(_atualizarPesquisa);
   }
 
@@ -423,16 +432,91 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
     });
   }
 
-  List<Musica> _filtrar(List<Musica> musicas) {
-    final consulta = normalizarPesquisa(_pesquisa.text);
-    if (consulta.isEmpty) return musicas;
-    return musicas
-        .where(
-          (musica) =>
-              normalizarPesquisa(musica.titulo).contains(consulta) ||
-              normalizarPesquisa(musica.artista).contains(consulta),
-        )
-        .toList();
+  Future<IndicePesquisaMusicas<ItemBiblioteca>> _carregarIndice() async {
+    final itens = await widget.listarItensBiblioteca.executar();
+    final classificacoes =
+        await widget.listarClassificacoesMusicas?.executar() ?? const {};
+    return _pesquisaMusicas.criarIndiceBiblioteca(
+      itens,
+      classificacoes: classificacoes,
+    );
+  }
+
+  Future<void> _abrirFiltros(
+    IndicePesquisaMusicas<ItemBiblioteca> indice,
+  ) async {
+    var energia = _energia;
+    var tags = {..._tags};
+    final aplicar = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, atualizar) => AlertDialog(
+          title: const Text('Filtros'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('ENERGIA'),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Todas'),
+                      selected: energia == null,
+                      onSelected: (_) => atualizar(() => energia = null),
+                    ),
+                    for (final opcao in EnergiaMusica.values)
+                      ChoiceChip(
+                        key: ValueKey('seletor-energia-${opcao.name}'),
+                        label: Text(opcao.titulo),
+                        selected: energia == opcao,
+                        onSelected: (_) => atualizar(() => energia = opcao),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Text('TAGS'),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final tag in indice.tagsDisponiveis)
+                      FilterChip(
+                        key: ValueKey(
+                          'seletor-tag-${tag.chaveNormalizada}',
+                        ),
+                        label: Text(tag.valor),
+                        selected: tags.contains(tag),
+                        onSelected: (selecionada) => atualizar(() {
+                          selecionada ? tags.add(tag) : tags.remove(tag);
+                        }),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Aplicar'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (aplicar == true && mounted) {
+      setState(() {
+        _energia = energia;
+        _tags = tags;
+      });
+    }
   }
 
   @override
@@ -445,8 +529,8 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
             icon: const Icon(Icons.add),
             label: Text('Adicionar (${_selecionadas.length})'),
           ),
-    body: FutureBuilder<List<Musica>>(
-      future: _musicas,
+    body: FutureBuilder<IndicePesquisaMusicas<ItemBiblioteca>>(
+      future: _indice,
       builder: (context, resultado) {
         if (resultado.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
@@ -456,24 +540,43 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
             child: Text('Não foi possível carregar a Biblioteca.'),
           );
         }
-        final musicas = _filtrar(resultado.requireData);
+        final indicePesquisa = resultado.requireData;
+        final musicas = indicePesquisa.filtrar(
+          ConsultaPesquisaMusicas(
+            texto: _pesquisa.text,
+            energia: _energia,
+            tags: _tags,
+          ),
+        );
         return Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: TextField(
-                controller: _pesquisa,
-                decoration: InputDecoration(
-                  labelText: 'Pesquisar músicas',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _pesquisa.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Limpar pesquisa',
-                          icon: const Icon(Icons.clear),
-                          onPressed: _pesquisa.clear,
-                        ),
-                ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _pesquisa,
+                      decoration: InputDecoration(
+                        labelText: 'Pesquisar músicas',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _pesquisa.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Limpar pesquisa',
+                                icon: const Icon(Icons.clear),
+                                onPressed: _pesquisa.clear,
+                              ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: const ValueKey('abrir-filtros-seletor'),
+                    tooltip: 'Filtros',
+                    onPressed: () => _abrirFiltros(indicePesquisa),
+                    icon: const Icon(Icons.tune),
+                  ),
+                ],
               ),
             ),
             Expanded(
@@ -484,15 +587,22 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
                       itemBuilder: (context, indice) {
                         final musica = musicas[indice];
                         final jaAdicionada = widget.idsMusicasJaAdicionadas
-                            .contains(musica.id);
-                        final marcada = _selecionadas.contains(musica.id);
+                            .contains(musica.idMusica);
+                        final marcada = _selecionadas.contains(
+                          musica.idMusica,
+                        );
                         return CheckboxListTile(
-                          key: ValueKey('selecionar-${musica.id.valor}'),
+                          key: ValueKey(
+                            'selecionar-${musica.idMusica.valor}',
+                          ),
                           value: jaAdicionada || marcada,
                           onChanged: jaAdicionada
                               ? null
                               : (valor) =>
-                                    _alterarSelecao(musica.id, valor ?? false),
+                                    _alterarSelecao(
+                                      musica.idMusica,
+                                      valor ?? false,
+                                    ),
                           title: Text(musica.titulo),
                           subtitle: Text(
                             jaAdicionada

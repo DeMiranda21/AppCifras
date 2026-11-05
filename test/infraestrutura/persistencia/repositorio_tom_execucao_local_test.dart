@@ -108,6 +108,14 @@ void main() {
 
       expect(await repositorio.obterUltimoTom(versaoA), tomA);
       expect(await repositorio.obterUltimoTom(versaoB), tomB);
+      expect(
+        await repositorio.consultar({
+          versaoA,
+          versaoB,
+          IdVersaoMusica('sem-preferencia'),
+        }),
+        {versaoA: tomA, versaoB: tomB},
+      );
       await banco.close();
     },
   );

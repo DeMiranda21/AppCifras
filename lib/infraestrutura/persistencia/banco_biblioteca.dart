@@ -72,6 +72,16 @@ class RegistroIndicePesquisaMusica {
   final String textoNormalizado;
 }
 
+class RegistroTomHistorico {
+  const RegistroTomHistorico({
+    required this.idVersaoMusica,
+    required this.tom,
+  });
+
+  final String idVersaoMusica;
+  final String tom;
+}
+
 class VersoesMusicas extends Table {
   TextColumn get id => text()();
 
@@ -446,6 +456,18 @@ class BancoBiblioteca extends _$BancoBiblioteca {
           ))
           .getSingleOrNull();
 
+  Future<List<VersoesMusica>> listarVersoesPrincipaisPorMusicas(
+    Iterable<String> idsMusicas,
+  ) {
+    final idsUnicos = idsMusicas.toSet();
+    if (idsUnicos.isEmpty) return Future.value(const []);
+    return (select(versoesMusicas)..where(
+          (tabela) =>
+              tabela.idMusica.isIn(idsUnicos) & tabela.principal.equals(true),
+        ))
+        .get();
+  }
+
   Future<VersoesMusica?> obterVersaoPorId(String id) => (select(
     versoesMusicas,
   )..where((tabela) => tabela.id.equals(id))).getSingleOrNull();
@@ -619,6 +641,17 @@ class BancoBiblioteca extends _$BancoBiblioteca {
       (select(preferenciasTomExecucao)
             ..where((tabela) => tabela.idVersaoMusica.equals(idVersaoMusica)))
           .getSingleOrNull();
+
+  Future<List<PreferenciasTomExecucaoData>> listarTonsExecucaoPorVersoes(
+    Iterable<String> idsVersoes,
+  ) {
+    final idsUnicos = idsVersoes.toSet();
+    if (idsUnicos.isEmpty) return Future.value(const []);
+    return (select(preferenciasTomExecucao)..where(
+          (tabela) => tabela.idVersaoMusica.isIn(idsUnicos),
+        ))
+        .get();
+  }
 
   Future<void> salvarTomExecucao({
     required String idVersaoMusica,
@@ -799,6 +832,36 @@ class BancoBiblioteca extends _$BancoBiblioteca {
             ]))
           .get();
 
+  Future<List<RegistroTomHistorico>> listarTonsHistoricosOrdenados({
+    required String idMinistrante,
+    required Set<String> idsVersoes,
+  }) async {
+    if (idsVersoes.isEmpty) return const [];
+    final marcadores = List.filled(idsVersoes.length, '?').join(', ');
+    final linhas = await customSelect(
+      'SELECT i.id_versao_musica, i.tom '
+      'FROM listas_culto l '
+      'INNER JOIN itens_lista_culto i ON i.id_lista = l.id '
+      'WHERE l.id_ministrante = ? '
+      'AND l.data IS NOT NULL '
+      'AND i.tom IS NOT NULL '
+      'AND i.id_versao_musica IN ($marcadores) '
+      'ORDER BY l.data DESC, l.criada_em DESC',
+      variables: [
+        Variable.withString(idMinistrante),
+        for (final id in idsVersoes) Variable.withString(id),
+      ],
+      readsFrom: {listasCulto, itensListaCulto},
+    ).get();
+    return [
+      for (final linha in linhas)
+        RegistroTomHistorico(
+          idVersaoMusica: linha.read<String>('id_versao_musica'),
+          tom: linha.read<String>('tom'),
+        ),
+    ];
+  }
+
   Future<ItensListaCultoData?> obterItemListaCultoPorId(String id) => (select(
     itensListaCulto,
   )..where((tabela) => tabela.id.equals(id))).getSingleOrNull();
@@ -849,6 +912,17 @@ class BancoBiblioteca extends _$BancoBiblioteca {
           .write(
             ItensListaCultoCompanion(idVersaoMusica: Value(idVersaoMusica)),
           );
+
+  Future<int> atualizarTomItemListaCulto({
+    required String idLista,
+    required String idItem,
+    required String tom,
+  }) =>
+      (update(itensListaCulto)..where(
+            (tabela) =>
+                tabela.id.equals(idItem) & tabela.idLista.equals(idLista),
+          ))
+          .write(ItensListaCultoCompanion(tom: Value(tom)));
 
   Future<void> reordenarItensListaCulto({
     required String idLista,

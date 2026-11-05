@@ -1,11 +1,13 @@
 import '../../aplicacao/portas/repositorio_tom_execucao.dart';
+import '../../aplicacao/portas/consulta_preferencias_tom_execucao.dart';
 import '../../aplicacao/diagnostico/medicao_desempenho_visualizacao.dart';
 import '../../dominio/objetos_de_valor/id_versao_musica.dart';
 import '../../dominio/objetos_de_valor/nota.dart';
 import '../../dominio/objetos_de_valor/tom.dart';
 import 'banco_biblioteca.dart';
 
-class RepositorioTomExecucaoLocal implements RepositorioTomExecucao {
+class RepositorioTomExecucaoLocal
+    implements RepositorioTomExecucao, ConsultaPreferenciasTomExecucao {
   const RepositorioTomExecucaoLocal(this._banco);
 
   final BancoBiblioteca _banco;
@@ -32,6 +34,30 @@ class RepositorioTomExecucaoLocal implements RepositorioTomExecucao {
     } on ArgumentError {
       return null;
     }
+  }
+
+  @override
+  Future<Map<IdVersaoMusica, Tom>> consultar(
+    Set<IdVersaoMusica> idsVersoes,
+  ) async {
+    final preferencias = await _banco.listarTonsExecucaoPorVersoes(
+      idsVersoes.map((id) => id.valor),
+    );
+    final resultado = <IdVersaoMusica, Tom>{};
+    for (final preferencia in preferencias) {
+      try {
+        resultado[IdVersaoMusica(preferencia.idVersaoMusica)] = Tom(
+          notaFundamental: Nota(
+            nome: NomeNota.values.byName(preferencia.nomeNota),
+            alteracao: AlteracaoNota.values.byName(preferencia.alteracao),
+          ),
+          modo: ModoTom.values.byName(preferencia.modo),
+        );
+      } on ArgumentError {
+        continue;
+      }
+    }
+    return Map.unmodifiable(resultado);
   }
 
   @override

@@ -20,6 +20,9 @@ import '../aplicacao/portas/gerador_id_lista_culto.dart';
 import '../aplicacao/portas/gerador_id_ministrante.dart';
 import '../aplicacao/portas/gerador_id_musica.dart';
 import '../aplicacao/portas/gerador_id_versao_musica.dart';
+import '../aplicacao/portas/consulta_preferencias_tom_execucao.dart';
+import '../aplicacao/portas/consulta_ultimos_tons_historicos.dart';
+import '../aplicacao/portas/consulta_versoes_principais.dart';
 import '../aplicacao/portas/repositorio_classificacao_musica.dart';
 import '../aplicacao/portas/repositorio_sincronizacao.dart';
 import '../aplicacao/portas/repositorio_tom_execucao.dart';
@@ -29,8 +32,10 @@ import '../dominio/entidades/versao_musica.dart';
 import '../dominio/entidades/origem_sincronizada_versao.dart';
 import '../dominio/objetos_de_valor/energia_musica.dart';
 import '../dominio/objetos_de_valor/id_musica.dart';
+import '../dominio/objetos_de_valor/id_ministrante.dart';
 import '../dominio/objetos_de_valor/id_versao_musica.dart';
 import '../dominio/objetos_de_valor/tag_musica.dart';
+import '../dominio/objetos_de_valor/tom.dart';
 import '../dominio/repositorios/repositorio_listas_culto.dart';
 import '../dominio/repositorios/repositorio_ministrantes.dart';
 import '../dominio/repositorios/repositorio_musicas.dart';
@@ -46,6 +51,7 @@ import '../infraestrutura/identidade/gerador_id_versao_musica_uuid.dart';
 import '../infraestrutura/http/fonte_biblioteca_oficial_http.dart';
 import '../infraestrutura/persistencia/banco_biblioteca.dart';
 import '../infraestrutura/persistencia/consulta_detalhe_lista_culto_local.dart';
+import '../infraestrutura/persistencia/consulta_ultimos_tons_historicos_local.dart';
 import '../infraestrutura/persistencia/repositorio_classificacao_musica_local.dart';
 import '../infraestrutura/persistencia/repositorio_listas_culto_local.dart';
 import '../infraestrutura/persistencia/repositorio_ministrantes_local.dart';
@@ -63,6 +69,9 @@ class ComposicaoAppCifras {
     required RepositorioMinistrantes repositorioMinistrantes,
     required ConsultaDetalheListaCulto consultaDetalheListaCulto,
     required RepositorioTomExecucao repositorioTomExecucao,
+    required ConsultaPreferenciasTomExecucao consultaPreferenciasTom,
+    required ConsultaUltimosTonsHistoricos consultaHistoricoTom,
+    required ConsultaVersoesPrincipais consultaVersoesPrincipais,
     required RepositorioClassificacaoMusica repositorioClassificacao,
     required RepositorioOrigensSincronizadas repositorioOrigens,
     required RepositorioEstadoBibliotecaOficial repositorioEstadoOficial,
@@ -180,10 +189,26 @@ class ComposicaoAppCifras {
        carregarDetalheListaCulto = CarregarDetalheListaCulto(
          consultaDetalheListaCulto,
        ),
-       adicionarMusicaAListaCulto = AdicionarMusicaAListaCulto(
-         repositorioListasCulto,
-         geradorIdItemListaCulto,
+       adicionarMusicasAListaCulto = AdicionarMusicasAListaCulto(
+         repositorioListas: repositorioListasCulto,
+         geradorId: geradorIdItemListaCulto,
+         consultaVersoesPrincipais: consultaVersoesPrincipais,
+         consultaHistorico: consultaHistoricoTom,
+         consultaPreferencias: consultaPreferenciasTom,
          repositorioVersoes: repositorioVersoes,
+       ),
+       adicionarMusicaAListaCulto = AdicionarMusicaAListaCulto(
+         AdicionarMusicasAListaCulto(
+           repositorioListas: repositorioListasCulto,
+           geradorId: geradorIdItemListaCulto,
+           consultaVersoesPrincipais: consultaVersoesPrincipais,
+           consultaHistorico: consultaHistoricoTom,
+           consultaPreferencias: consultaPreferenciasTom,
+           repositorioVersoes: repositorioVersoes,
+         ),
+       ),
+       atualizarTomItemListaCulto = AtualizarTomItemListaCulto(
+         repositorioListasCulto,
        ),
        removerItemListaCulto = RemoverItemListaCulto(repositorioListasCulto),
        trocarVersaoItemListaCulto = TrocarVersaoItemListaCulto(
@@ -265,6 +290,8 @@ class ComposicaoAppCifras {
   final ListarItensListaCulto listarItensListaCulto;
   final CarregarDetalheListaCulto carregarDetalheListaCulto;
   final AdicionarMusicaAListaCulto adicionarMusicaAListaCulto;
+  final AdicionarMusicasAListaCulto adicionarMusicasAListaCulto;
+  final AtualizarTomItemListaCulto atualizarTomItemListaCulto;
   final RemoverItemListaCulto removerItemListaCulto;
   final TrocarVersaoItemListaCulto trocarVersaoItemListaCulto;
   final ReordenarItensListaCulto reordenarItensListaCulto;
@@ -284,6 +311,9 @@ class ComposicaoAppCifras {
     RepositorioMinistrantes? repositorioMinistrantes,
     ConsultaDetalheListaCulto? consultaDetalheListaCulto,
     required RepositorioTomExecucao repositorioTomExecucao,
+    ConsultaPreferenciasTomExecucao? consultaPreferenciasTom,
+    ConsultaUltimosTonsHistoricos? consultaHistoricoTom,
+    ConsultaVersoesPrincipais? consultaVersoesPrincipais,
     RepositorioClassificacaoMusica? repositorioClassificacao,
     RepositorioOrigensSincronizadas? repositorioOrigens,
     RepositorioEstadoBibliotecaOficial? repositorioEstadoOficial,
@@ -310,6 +340,20 @@ class ComposicaoAppCifras {
     consultaDetalheListaCulto:
         consultaDetalheListaCulto ?? const _ConsultaDetalheListaCultoVazia(),
     repositorioTomExecucao: repositorioTomExecucao,
+    consultaPreferenciasTom:
+        consultaPreferenciasTom ??
+        (repositorioTomExecucao is ConsultaPreferenciasTomExecucao
+            ? repositorioTomExecucao as ConsultaPreferenciasTomExecucao
+            : _ConsultaPreferenciasTomExecucaoLegada(
+                repositorioTomExecucao,
+              )),
+    consultaHistoricoTom:
+        consultaHistoricoTom ?? const _ConsultaUltimosTonsHistoricosVazia(),
+    consultaVersoesPrincipais:
+        consultaVersoesPrincipais ??
+        _ConsultaVersoesPrincipaisLegada(
+          repositorioVersoes ?? _RepositorioVersoesVazio(repositorio),
+        ),
     repositorioClassificacao:
         repositorioClassificacao ?? _RepositorioClassificacaoVazio(),
     repositorioOrigens:
@@ -347,6 +391,7 @@ class ComposicaoAppCifras {
         validadorSchema: validadorSchema,
       );
       final repositorioTomExecucao = RepositorioTomExecucaoLocal(banco);
+      final consultaHistoricoTom = ConsultaUltimosTonsHistoricosLocal(banco);
       final repositorioClassificacao = RepositorioClassificacaoMusicaLocal(
         banco,
       );
@@ -375,6 +420,9 @@ class ComposicaoAppCifras {
         repositorioMinistrantes: repositorioMinistrantes,
         consultaDetalheListaCulto: consultaDetalheListaCulto,
         repositorioTomExecucao: repositorioTomExecucao,
+        consultaPreferenciasTom: repositorioTomExecucao,
+        consultaHistoricoTom: consultaHistoricoTom,
+        consultaVersoesPrincipais: repositorio,
         repositorioClassificacao: repositorioClassificacao,
         repositorioOrigens: repositorioSincronizacao,
         repositorioEstadoOficial: repositorioSincronizacao,
@@ -406,6 +454,54 @@ class _ConsultaDetalheListaCultoVazia implements ConsultaDetalheListaCulto {
 
   @override
   Future<List<ItemDetalheListaCulto>> carregar(idLista) async => const [];
+}
+
+class _ConsultaUltimosTonsHistoricosVazia
+    implements ConsultaUltimosTonsHistoricos {
+  const _ConsultaUltimosTonsHistoricosVazia();
+
+  @override
+  Future<Map<IdVersaoMusica, Tom>> consultar({
+    required IdMinistrante idMinistrante,
+    required Set<IdVersaoMusica> idsVersoes,
+  }) async => const {};
+}
+
+class _ConsultaPreferenciasTomExecucaoLegada
+    implements ConsultaPreferenciasTomExecucao {
+  const _ConsultaPreferenciasTomExecucaoLegada(this._repositorio);
+
+  final RepositorioTomExecucao _repositorio;
+
+  @override
+  Future<Map<IdVersaoMusica, Tom>> consultar(
+    Set<IdVersaoMusica> idsVersoes,
+  ) async {
+    final resultado = <IdVersaoMusica, Tom>{};
+    for (final id in idsVersoes) {
+      final tom = await _repositorio.obterUltimoTom(id);
+      if (tom != null) resultado[id] = tom;
+    }
+    return resultado;
+  }
+}
+
+class _ConsultaVersoesPrincipaisLegada implements ConsultaVersoesPrincipais {
+  const _ConsultaVersoesPrincipaisLegada(this._repositorio);
+
+  final RepositorioVersoesMusicas _repositorio;
+
+  @override
+  Future<Map<IdMusica, IdVersaoMusica>> consultar(
+    Set<IdMusica> idsMusicas,
+  ) async {
+    final resultado = <IdMusica, IdVersaoMusica>{};
+    for (final id in idsMusicas) {
+      final versao = await _repositorio.obterPrincipalPorMusica(id);
+      if (versao != null) resultado[id] = versao.id;
+    }
+    return resultado;
+  }
 }
 
 class _RepositorioVersoesVazio implements RepositorioVersoesMusicas {

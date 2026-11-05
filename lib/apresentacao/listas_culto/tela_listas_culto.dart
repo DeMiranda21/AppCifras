@@ -5,6 +5,8 @@ import '../../aplicacao/casos_de_uso/listas_culto.dart';
 import '../../aplicacao/casos_de_uso/musicas.dart';
 import '../../aplicacao/casos_de_uso/tom_execucao.dart';
 import '../../aplicacao/casos_de_uso/versoes_musicas.dart';
+import '../../aplicacao/casos_de_uso/classificacao_musica.dart';
+import '../../aplicacao/biblioteca/item_biblioteca.dart';
 import '../../dominio/entidades/lista_culto.dart';
 import '../listas_culto/tela_detalhe_lista_culto.dart';
 
@@ -16,12 +18,13 @@ class TelaListasCulto extends StatefulWidget {
     required this.renomearListaCulto,
     required this.excluirListaCulto,
     required this.carregarDetalheListaCulto,
-    required this.adicionarMusicaAListaCulto,
+    required this.adicionarMusicasAListaCulto,
     required this.removerItemListaCulto,
     required this.trocarVersaoItemListaCulto,
     required this.reordenarItensListaCulto,
     required this.listarVersoesMusica,
-    required this.listarMusicas,
+    required this.listarItensBiblioteca,
+    this.listarClassificacoesMusicas,
     required this.obterMusicaPorId,
     required this.atualizarMusica,
     required this.editarVersaoMusica,
@@ -37,12 +40,13 @@ class TelaListasCulto extends StatefulWidget {
   final RenomearListaCulto renomearListaCulto;
   final ExcluirListaCulto excluirListaCulto;
   final CarregarDetalheListaCulto carregarDetalheListaCulto;
-  final AdicionarMusicaAListaCulto adicionarMusicaAListaCulto;
+  final AdicionarMusicasAListaCulto adicionarMusicasAListaCulto;
   final RemoverItemListaCulto removerItemListaCulto;
   final TrocarVersaoItemListaCulto trocarVersaoItemListaCulto;
   final ListarVersoesMusica listarVersoesMusica;
   final ReordenarItensListaCulto reordenarItensListaCulto;
-  final ListarMusicas listarMusicas;
+  final ListarItensBiblioteca listarItensBiblioteca;
+  final ListarClassificacoesMusicas? listarClassificacoesMusicas;
   final ObterMusicaPorId obterMusicaPorId;
   final EditarVersaoMusica editarVersaoMusica;
   final AtualizarMusica atualizarMusica;
@@ -144,12 +148,13 @@ class _TelaListasCultoState extends State<TelaListasCulto> {
         builder: (context) => TelaDetalheListaCulto(
           lista: lista,
           carregarDetalheListaCulto: widget.carregarDetalheListaCulto,
-          adicionarMusicaAListaCulto: widget.adicionarMusicaAListaCulto,
+          adicionarMusicasAListaCulto: widget.adicionarMusicasAListaCulto,
           removerItemListaCulto: widget.removerItemListaCulto,
           trocarVersaoItemListaCulto: widget.trocarVersaoItemListaCulto,
           listarVersoesMusica: widget.listarVersoesMusica,
           reordenarItensListaCulto: widget.reordenarItensListaCulto,
-          listarMusicas: widget.listarMusicas,
+          listarItensBiblioteca: widget.listarItensBiblioteca,
+          listarClassificacoesMusicas: widget.listarClassificacoesMusicas,
           obterMusicaPorId: widget.obterMusicaPorId,
           atualizarMusica: widget.atualizarMusica,
           editarVersaoMusica: widget.editarVersaoMusica,

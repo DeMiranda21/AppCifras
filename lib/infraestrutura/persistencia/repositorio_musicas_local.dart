@@ -15,6 +15,7 @@ import '../../dominio/servicos/parser_documento_chordpro.dart';
 import '../../aplicacao/entrada/rascunho_documento_chordpro.dart';
 import '../../aplicacao/biblioteca/item_biblioteca.dart';
 import '../../aplicacao/portas/aplicador_grupo_sincronizacao.dart';
+import '../../aplicacao/portas/consulta_versoes_principais.dart';
 import '../../aplicacao/diagnostico/medicao_desempenho_biblioteca.dart';
 import '../../aplicacao/diagnostico/medicao_desempenho_visualizacao.dart';
 import '../../aplicacao/pesquisa/normalizacao_pesquisa.dart';
@@ -33,6 +34,7 @@ class RepositorioMusicasLocal
         RepositorioMusicas,
         RepositorioVersoesMusicas,
         RepositorioConsultaBiblioteca,
+        ConsultaVersoesPrincipais,
         AplicadorGrupoSincronizacao {
   RepositorioMusicasLocal({
     required this._banco,
@@ -476,6 +478,19 @@ class RepositorioMusicasLocal
       () => _banco.obterVersaoPrincipalPorMusica(idMusica.valor),
     );
     return indice == null ? null : _reconstruirVersao(indice);
+  }
+
+  @override
+  Future<Map<IdMusica, IdVersaoMusica>> consultar(
+    Set<IdMusica> idsMusicas,
+  ) async {
+    final registros = await _banco.listarVersoesPrincipaisPorMusicas(
+      idsMusicas.map((id) => id.valor),
+    );
+    return Map.unmodifiable({
+      for (final registro in registros)
+        IdMusica(registro.idMusica): IdVersaoMusica(registro.id),
+    });
   }
 
   @override

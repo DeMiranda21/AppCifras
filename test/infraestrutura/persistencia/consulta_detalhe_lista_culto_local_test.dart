@@ -15,8 +15,10 @@ import 'package:appcifras/aplicacao/portas/aplicador_grupo_sincronizacao.dart';
 import 'package:appcifras/infraestrutura/arquivos/armazenamento_arquivos_chordpro.dart';
 import 'package:appcifras/infraestrutura/persistencia/banco_biblioteca.dart';
 import 'package:appcifras/infraestrutura/persistencia/consulta_detalhe_lista_culto_local.dart';
+import 'package:appcifras/infraestrutura/persistencia/consulta_ultimos_tons_historicos_local.dart';
 import 'package:appcifras/infraestrutura/persistencia/repositorio_listas_culto_local.dart';
 import 'package:appcifras/infraestrutura/persistencia/repositorio_musicas_local.dart';
+import 'package:appcifras/infraestrutura/persistencia/repositorio_tom_execucao_local.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -241,10 +243,10 @@ void main() {
       );
       final idLista = IdListaCulto('lista-operacoes');
       await listas.salvar(ListaCulto(id: idLista, nome: 'Culto'));
-      final adicionar = AdicionarMusicaAListaCulto(
-        listas,
-        _GeradorItemSequencial(),
-        repositorioVersoes: musicas,
+      final adicionar = _criarAdicao(
+        listas: listas,
+        musicas: musicas,
+        banco: banco,
       );
       final itemLocal = await adicionar.executar(idLista, local.id);
       final itemSincronizado = await adicionar.executar(idLista, idMusica);
@@ -302,10 +304,10 @@ void main() {
       );
       final idLista = IdListaCulto('lista-atualizada');
       await listas.salvar(ListaCulto(id: idLista, nome: 'Culto'));
-      final item = await AdicionarMusicaAListaCulto(
-        listas,
-        _GeradorItemSequencial(),
-        repositorioVersoes: musicas,
+      final item = await _criarAdicao(
+        listas: listas,
+        musicas: musicas,
+        banco: banco,
       ).executar(idLista, idMusica);
 
       await musicas.aplicar(
@@ -521,6 +523,24 @@ String _conteudoSincronizado({
     '{artist:Drive}\n'
     '{key:C}\n'
     '$letra\n';
+
+AdicionarMusicaAListaCulto _criarAdicao({
+  required RepositorioListasCultoLocal listas,
+  required RepositorioMusicasLocal musicas,
+  required BancoBiblioteca banco,
+}) {
+  final preferencias = RepositorioTomExecucaoLocal(banco);
+  return AdicionarMusicaAListaCulto(
+    AdicionarMusicasAListaCulto(
+      repositorioListas: listas,
+      geradorId: _GeradorItemSequencial(),
+      consultaVersoesPrincipais: musicas,
+      consultaHistorico: ConsultaUltimosTonsHistoricosLocal(banco),
+      consultaPreferencias: preferencias,
+      repositorioVersoes: musicas,
+    ),
+  );
+}
 
 class _GeradorItemSequencial implements GeradorIdItemListaCulto {
   var _proximo = 0;

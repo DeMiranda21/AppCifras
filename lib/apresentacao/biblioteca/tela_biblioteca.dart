@@ -48,7 +48,7 @@ class TelaBiblioteca extends StatefulWidget {
     this.renomearListaCulto,
     this.excluirListaCulto,
     this.carregarDetalheListaCulto,
-    this.adicionarMusicaAListaCulto,
+    this.adicionarMusicasAListaCulto,
     this.removerItemListaCulto,
     this.trocarVersaoItemListaCulto,
     this.reordenarItensListaCulto,
@@ -79,7 +79,7 @@ class TelaBiblioteca extends StatefulWidget {
   final RenomearListaCulto? renomearListaCulto;
   final ExcluirListaCulto? excluirListaCulto;
   final CarregarDetalheListaCulto? carregarDetalheListaCulto;
-  final AdicionarMusicaAListaCulto? adicionarMusicaAListaCulto;
+  final AdicionarMusicasAListaCulto? adicionarMusicasAListaCulto;
   final RemoverItemListaCulto? removerItemListaCulto;
   final TrocarVersaoItemListaCulto? trocarVersaoItemListaCulto;
   final ReordenarItensListaCulto? reordenarItensListaCulto;
@@ -189,7 +189,7 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
     final renomearListaCulto = widget.renomearListaCulto;
     final excluirListaCulto = widget.excluirListaCulto;
     final carregarDetalheListaCulto = widget.carregarDetalheListaCulto;
-    final adicionarMusicaAListaCulto = widget.adicionarMusicaAListaCulto;
+    final adicionarMusicasAListaCulto = widget.adicionarMusicasAListaCulto;
     final removerItemListaCulto = widget.removerItemListaCulto;
     final trocarVersaoItemListaCulto = widget.trocarVersaoItemListaCulto;
     final reordenarItensListaCulto = widget.reordenarItensListaCulto;
@@ -198,7 +198,8 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
         renomearListaCulto == null ||
         excluirListaCulto == null ||
         carregarDetalheListaCulto == null ||
-        adicionarMusicaAListaCulto == null ||
+        adicionarMusicasAListaCulto == null ||
+        widget.listarItensBiblioteca == null ||
         removerItemListaCulto == null ||
         trocarVersaoItemListaCulto == null ||
         widget.listarVersoesMusica == null ||
@@ -214,12 +215,13 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
           renomearListaCulto: renomearListaCulto,
           excluirListaCulto: excluirListaCulto,
           carregarDetalheListaCulto: carregarDetalheListaCulto,
-          adicionarMusicaAListaCulto: adicionarMusicaAListaCulto,
+          adicionarMusicasAListaCulto: adicionarMusicasAListaCulto,
           removerItemListaCulto: removerItemListaCulto,
           trocarVersaoItemListaCulto: trocarVersaoItemListaCulto,
           listarVersoesMusica: widget.listarVersoesMusica!,
           reordenarItensListaCulto: reordenarItensListaCulto,
-          listarMusicas: widget.listarMusicas,
+          listarItensBiblioteca: widget.listarItensBiblioteca!,
+          listarClassificacoesMusicas: widget.listarClassificacoesMusicas,
           obterMusicaPorId: widget.obterMusicaPorId,
           atualizarMusica: widget.atualizarMusica,
           editarVersaoMusica: widget.editarVersaoMusica,

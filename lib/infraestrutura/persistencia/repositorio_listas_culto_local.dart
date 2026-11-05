@@ -9,6 +9,7 @@ import '../../dominio/objetos_de_valor/id_lista_culto.dart';
 import '../../dominio/objetos_de_valor/id_ministrante.dart';
 import '../../dominio/objetos_de_valor/id_musica.dart';
 import '../../dominio/objetos_de_valor/id_versao_musica.dart';
+import '../../dominio/objetos_de_valor/tom.dart';
 import '../../dominio/repositorios/repositorio_listas_culto.dart';
 import 'banco_biblioteca.dart';
 import 'codec_data_culto_persistencia.dart';
@@ -102,27 +103,54 @@ class RepositorioListasCultoLocal implements RepositorioListasCulto {
   }
 
   @override
-  Future<void> adicionarItem(ItemListaCulto item) async {
-    await _exigirLista(item.idLista);
-    if (await _banco.obterPorId(item.idMusica.valor) == null) {
-      throw MusicaNaoEncontrada(item.idMusica);
-    }
-    final itens = await _banco.listarItensListaCulto(item.idLista.valor);
-    if (item.posicao != itens.length) {
-      throw ArgumentError.value(
-        item.posicao,
-        'item.posicao',
-        'Novos itens devem ser adicionados ao final da lista.',
+  Future<void> adicionarItem(ItemListaCulto item) => adicionarItens([item]);
+
+  @override
+  Future<void> adicionarItens(List<ItemListaCulto> itens) async {
+    if (itens.isEmpty) return;
+    final idLista = itens.first.idLista;
+    await _banco.executarEmTransacao(() async {
+      await _exigirLista(idLista);
+      final existentes = await _banco.listarItensListaCulto(idLista.valor);
+      final idsItens = <IdItemListaCulto>{};
+      for (var indice = 0; indice < itens.length; indice++) {
+        final item = itens[indice];
+        if (item.idLista != idLista) {
+          throw ArgumentError('Todos os itens devem pertencer à mesma Lista.');
+        }
+        if (!idsItens.add(item.id)) {
+          throw ArgumentError('O lote contém IDs de item repetidos.');
+        }
+        final posicaoEsperada = existentes.length + indice;
+        if (item.posicao != posicaoEsperada) {
+          throw ArgumentError.value(
+            item.posicao,
+            'item.posicao',
+            'Novos itens devem ser adicionados ao final da lista.',
+          );
+        }
+      }
+      final idsMusicas = itens.map((item) => item.idMusica).toSet();
+      final musicas = await _banco.listarMusicasPorIds(
+        idsMusicas.map((id) => id.valor),
       );
-    }
-    await _banco.inserirItemListaCulto(
-      id: item.id.valor,
-      idLista: item.idLista.valor,
-      idMusica: item.idMusica.valor,
-      idVersaoMusica: item.idVersaoMusica.valor,
-      posicao: item.posicao,
-      tom: item.tom == null ? null : _codecTom.codificar(item.tom!),
-    );
+      final idsEncontrados = musicas.map((musica) => musica.id).toSet();
+      for (final idMusica in idsMusicas) {
+        if (!idsEncontrados.contains(idMusica.valor)) {
+          throw MusicaNaoEncontrada(idMusica);
+        }
+      }
+      for (final item in itens) {
+        await _banco.inserirItemListaCulto(
+          id: item.id.valor,
+          idLista: item.idLista.valor,
+          idMusica: item.idMusica.valor,
+          idVersaoMusica: item.idVersaoMusica.valor,
+          posicao: item.posicao,
+          tom: item.tom == null ? null : _codecTom.codificar(item.tom!),
+        );
+      }
+    });
   }
 
   @override
@@ -151,6 +179,21 @@ class RepositorioListasCultoLocal implements RepositorioListasCulto {
       idLista: idLista.valor,
       idItem: idItem.valor,
       idVersaoMusica: idVersaoMusica.valor,
+    );
+    if (atualizados != 1) throw ItemListaCultoNaoEncontrado(idItem);
+  }
+
+  @override
+  Future<void> atualizarTomItem(
+    IdListaCulto idLista,
+    IdItemListaCulto idItem,
+    Tom tom,
+  ) async {
+    await _exigirLista(idLista);
+    final atualizados = await _banco.atualizarTomItemListaCulto(
+      idLista: idLista.valor,
+      idItem: idItem.valor,
+      tom: _codecTom.codificar(tom),
     );
     if (atualizados != 1) throw ItemListaCultoNaoEncontrado(idItem);
   }
