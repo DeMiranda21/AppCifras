@@ -160,27 +160,22 @@ O histórico será desenvolvido antes da preparação final de release. As Lista
 de Culto são sua fonte de verdade; não será criado subsistema autônomo de
 Histórico ou Execução. A sequência aprovada é:
 
-### H1a — fechamento da base histórica
+### H1a — base histórica entregue no main
 
-A fundação foi parcialmente entregue no schema 8 e permanece no schema atual
-10. Já existem IdMinistrante, Ministrante, DataCulto, os campos contextuais de
-ListaCulto, o tom opcional de ItemListaCulto, migração aditiva, codecs,
-persistência básica e a implementação inicial do repositório de Ministrantes.
-Listas e itens legados preservam valores nulos.
+A fundação entrou no schema 8 e permanece no schema atual 10. O commit
+`6fc5d11` fechou o preenchimento automático de `criadaEm` nas novas Listas,
+a atualização de DataCulto e Ministrante preservando `criadaEm`, e a
+composição dos casos de uso de Ministrantes. Listas e itens legados
+preservam valores nulos.
 
-Para encerrar H1a ainda falta:
+### H1b — consulta, fallback e inclusão em lote entregues no main
 
-- preencher `criadaEm` automaticamente nas novas Listas;
-- atualizar DataCulto e Ministrante preservando `criadaEm`;
-- compor e expor os casos de uso e o repositório de Ministrantes;
-- complementar testes de criação, contexto e preservação.
-
-### H1b — consulta, fallback e inclusão batch
+Entregue no commit `6799ed6`.
 
 - consultar o último tom histórico em lote, sem consulta por item e sem ler
   ChordPro;
-- resolver em lote a precedência: item, último tom do mesmo Ministrante na
-  mesma Música e VersaoMusica, preferência global e tom original;
+- resolver em lote o tom inicial dos novos itens: último tom do mesmo
+  Ministrante na mesma Música e VersaoMusica, preferência global e tom original;
 - obter eficientemente as preferências globais e reutilizar as consultas batch
   de versões já existentes;
 - atualizar explicitamente `ItemListaCulto.tom`;
@@ -189,16 +184,25 @@ Para encerrar H1a ainda falta:
 - migrar o seletor “Adicionar músicas” de `ListarMusicas` para a projeção leve
   `ItemBiblioteca`.
 
-### H1c — integração contextual mínima
+### H1c — integração contextual entregue
 
-- cadastrar e selecionar Ministrante e editar DataCulto/Ministrante na Lista;
+Implementação consolidada em `1ebe1f7`. A edição da Lista e o tom por
+item durante o swipe foram validados manualmente no Galaxy A72 com o build
+`6799ed6-dirty`. Depois desse teste, o seletor passou a aceitar toda a faixa
+de DataCulto, com regressões automatizadas. A suíte completa teve 922 testes
+aprovados e 2 ignorados. `flutter analyze` passou. O schema permanece em 10.
+
+- cadastrar, selecionar, renomear, arquivar e restaurar Ministrantes, com
+  confirmação ao cadastrar um nome equivalente ao de um ativo;
+- criar Listas com data e Ministrante opcionais, exibir esses dados e salvar
+  a edição de nome, data e Ministrante em uma operação atômica;
 - usar `ItemListaCulto.tom` como fonte de verdade na visualização pela Lista;
 - manter o fallback do item legado apenas em memória até alteração explícita;
 - alterar somente o tom do item quando a visualização foi aberta pela Lista;
-- atualizar o contexto mantido para swipe depois de alterar o tom, sem nova
-  consulta histórica a cada item.
+- atualizar em memória o item cujo tom foi salvo, preservando o índice e o
+  tom de outra cifra aberta por swipe durante a gravação.
 
-### H2 — Histórico aplicado à Lista
+### H2 — Histórico aplicado à Lista (prevista)
 
 - mostrar última utilização e último tom do Ministrante ao adicionar músicas;
 - apresentar resumo histórico útil à preparação da Lista;
@@ -242,7 +246,7 @@ Para encerrar H1a ainda falta:
 | Diagnóstico contextual da transposição | Desejável, não bloqueador | Frequência de cifras que impedem transpor |
 | Rework amplo do editor | Desejável, não bloqueador | Atritos observados no uso real |
 | C3: escolher versão ao incluir em Lista | Conveniência adiável | Custo real da troca depois da inclusão |
-| Histórico H1a–H4 | H1a parcialmente entregue; restante aprovado antes da release | H1a-fechamento → H1b → H1c → H2 → H3 → H4 |
+| Histórico H1a–H4 | H1a, H1b e H1c entregues. Edição da Lista e tom durante swipe validados no A72 | H2 → H3 → H4 |
 | Estatísticas adicionais | Adiáveis | Derivar das Listas quando houver volume real |
 | Otimizações gerais | Adiáveis | Perfil ou regressão perceptível no A72 |
 | Importação em lote | Adiável e separada da sincronização | Necessidade de fontes não curadas |

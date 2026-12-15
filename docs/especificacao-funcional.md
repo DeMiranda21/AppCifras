@@ -55,16 +55,18 @@ que tenha sido corrigido ou removido na fonte curada.
 ### Tom de execução
 
 O usuário altera temporariamente o tom por semitom. A alteração não reescreve
-a música nem o tom original. O último tom é uma preferência local por versão e
-é restaurado ao reabrir.
+a música nem o tom original. Na Biblioteca, a alteração atualiza a preferência
+local da versão. Ao reabrir, a cifra usa essa preferência ou, na sua ausência,
+o tom original. Para aberturas pela Lista, vale a regra contextual descrita
+abaixo para a H1c.
 
 ### Listas de Culto
 
 O usuário cria, renomeia e exclui Listas, inclui músicas, reordena itens e os
 remove mediante confirmação. No detalhe, pode trocar a versão concreta de um
 item por outra versão ativa da mesma Música. Ao abrir uma música da Lista,
-percorre os itens na ordem preparada. A Lista atual não possui tom próprio por
-item.
+percorre os itens na ordem preparada. O tom por item já é persistido na H1b,
+e a visualização contextual integra a H1c.
 
 ## Visão de evolução
 
@@ -150,70 +152,66 @@ Versões e arranjos estão entregues até a edição da versão concreta. A esco
 de versão na inclusão inicial em Lista, importação múltipla, BPM, backup e
 estatísticas permanecem evoluções.
 
-### Contexto da Lista e histórico
+## Contexto da Lista e histórico
 
-ListaCulto já possui no domínio e na persistência DataCulto opcional, um
-Ministrante opcional de cadastro local simples e `criadaEm` opcional. Essa base
-foi introduzida no schema 8 e permanece no schema atual 10. Toda Lista nova deve
-receber `criadaEm`, instante técnico imutável de
-criação no aplicativo que não substitui nem representa a data do culto. Ao ser
-salva, a Lista compõe o histórico sem exigir confirmação de execução e sem
-distinguir planejamento de repertório efetivamente tocado. Não haverá entidade
-autônoma de Histórico ou Execução.
+### H1a e H1b no main
+
+ListaCulto possui DataCulto e Ministrante opcionais. Desde a H1a, toda nova
+Lista recebe `criadaEm`, o instante técnico imutável de criação, distinto da
+data do culto. A atualização de contexto preserva esse instante. A Lista salva
+compõe o histórico independentemente de confirmação de execução. A base entrou
+no schema 8 e permanece no schema 10.
 
 Listas anteriores à H1 mantêm DataCulto, Ministrante e `criadaEm` nulos; seus
 itens mantêm tom histórico nulo. Continuam válidas, utilizáveis e abrindo com a
-mesma Música, VersaoMusica, posição, ordem e referências. A interface
-apresentará “Data não informada”, “Ministrante não informado” e “Tom não
-registrado”, ou textos equivalentes, sem preencher esses valores
-automaticamente.
+mesma Música, VersaoMusica, posição, ordem e referências.
 
-A implementação dessa base ainda é parcial: o caso de uso de criação não
-preenche `criadaEm` automaticamente, a edição de DataCulto/Ministrante e a
-composição funcional do cadastro de Ministrantes permanecem no fechamento da
-H1a.
+Desde a H1b, a inclusão em lote grava o tom inicial de cada novo item. A
+precedência é o último tom histórico do Ministrante na mesma Música e
+VersaoMusica, a preferência global da versão e, por fim, o tom original.
+Sem Ministrante associado, a consulta começa pela preferência global.
 
-O cadastro permitirá renomear Ministrante preservando as Listas associadas.
-Ministrantes arquivados ou inativos deixarão de aparecer normalmente na seleção
-de novas Listas, mas continuarão visíveis nas Listas antigas. Como não haverá
-snapshot do nome nesta etapa, essas Listas exibirão o nome atual do cadastro.
-Eles poderão ser restaurados. Nomes iguais serão permitidos porque a identidade
-é o IdMinistrante; ao detectar nome equivalente ao de cadastro ativo, a futura
-interface alertará sobre possível duplicação e permitirá confirmação explícita.
+“Último tom” considera somente itens com tom registrado em Listas com
+DataCulto conhecida. A consulta ordena por DataCulto decrescente e usa
+`criadaEm` decrescente para desempatar o mesmo dia.
 
-Cada ItemListaCulto guardará o tom daquela ocorrência. Abrir pela Biblioteca
-continua usando o último tom geral da VersaoMusica; abrir pela Lista usa o tom
-do Item. Alterar o tom nesse contexto persiste no Item, sem modificar Listas
-anteriores, sem acompanhar mudanças posteriores e sem atualizar a preferência
-global. Item legado sem tom usa preferência global e depois tom original apenas
-temporariamente; esse fallback só passa a ser persistido quando o usuário
-altera explicitamente o tom.
+### H1c — integração contextual entregue
 
-Embora `ItemListaCulto.tom` já esteja no domínio e na persistência, a
-visualização ainda não o utiliza. No comportamento transitório atual, abrir
-pela Lista usa a preferência global da VersaoMusica e alterar o tom também a
-grava. H1b/H1c substituirão esse comportamento pela regra contextual descrita
-acima.
+A edição da Lista e o tom por item durante o swipe foram validados
+manualmente no Galaxy A72 com o build `6799ed6-dirty`.
+
+O usuário pode criar e editar Listas com nome, data e Ministrante. Data e
+Ministrante podem ser definidos, alterados ou limpos. O seletor aceita toda
+a faixa de DataCulto, de 01/01/0001 a 31/12/9999. A edição grava os três
+campos juntos. A tela de Listas e seu detalhe mostram a data e o nome do
+Ministrante, com “Data não informada” e “Ministrante não informado” para
+campos vazios. `criadaEm` é metadado técnico.
+
+É possível cadastrar, renomear, arquivar e restaurar Ministrantes. Um
+Ministrante arquivado sai das novas seleções usuais e continua identificado
+pelo nome atual nas Listas que o referenciam. Nomes iguais são permitidos.
+Ao cadastrar um nome equivalente ao de um Ministrante ativo, a interface
+solicita confirmação explícita.
+
+Ao abrir uma cifra pela Lista, o tom registrado no item tem precedência.
+Um item legado sem tom usa temporariamente a preferência global da versão
+ou o tom original. A primeira alteração explícita grava o tom somente
+naquela ocorrência. O swipe respeita o tom de cada item. Se a gravação
+terminar depois de um swipe, o item editado recebe o novo tom em memória e
+a cifra aberta conserva sua posição e tonalidade.
 
 Trocar o Ministrante de uma Lista preserva todos os tons existentes e afeta
 somente o fallback de músicas adicionadas depois. Trocar a versão de um item
 também preserva seu tom; item com tom nulo continua nulo e usa o fallback
 temporário correspondente à nova versão.
 
-Ao adicionar uma música a uma Lista com Ministrante definido, o aplicativo
-sugere, nesta ordem, o último tom usado por esse Ministrante na mesma Música e
-VersaoMusica, o último tom geral da VersaoMusica e o tom original. A seleção de
-músicas poderá mostrar Energia, última utilização e último tom desse
+### Evoluções de histórico
+
+A seleção de músicas poderá mostrar última utilização e último tom do
 Ministrante. Filtros previstos incluem Ministrante, Energia, nunca usada, não
 usada há mais de 30 dias e não usada há mais de 60 dias. Outros intervalos
 dependem do uso real; não há algoritmo automático aprovado para montar ou
 sugerir repertórios.
-
-“Último tom” considera somente itens com tom registrado e Listas com DataCulto
-conhecida. A consulta ordena por DataCulto decrescente e usa `criadaEm`
-decrescente exclusivamente para desempatar o mesmo dia. Listas sem DataCulto
-podem ser ordenadas entre si por `criadaEm` para apresentação, mas não
-participam da determinação da última utilização.
 
 Uma futura tela Histórico consultará dados derivados das Listas em dois modos:
 
