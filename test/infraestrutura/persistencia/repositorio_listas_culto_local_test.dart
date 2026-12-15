@@ -203,11 +203,12 @@ void main() {
     );
     await repositorio.atualizarContexto(
       lista.id,
+      nome: '  Culto da noite  ',
       data: DataCulto(ano: 2026, mes: 11, dia: 9),
       idMinistrante: segundo.id,
     );
     final alterada = await repositorio.obterPorId(lista.id);
-    expect(alterada?.nome, lista.nome);
+    expect(alterada?.nome, 'Culto da noite');
     expect(alterada?.data, DataCulto(ano: 2026, mes: 11, dia: 9));
     expect(alterada?.idMinistrante, segundo.id);
     expect(alterada?.criadaEm, criadaEm);
@@ -218,12 +219,33 @@ void main() {
     expect(itemAposAlteracao.posicao, itemOriginal.posicao);
     expect(itemAposAlteracao.tom, tom);
 
+    await banco.customStatement('''
+      CREATE TRIGGER rejeitar_contexto_lista
+      BEFORE UPDATE OF id_ministrante ON listas_culto
+      WHEN NEW.id_ministrante = 'inexistente'
+      BEGIN SELECT RAISE(ABORT, 'Falha simulada no contexto'); END
+    ''');
+    await expectLater(
+      repositorio.atualizarContexto(
+        lista.id,
+        nome: 'Nome que não pode ser salvo',
+        data: null,
+        idMinistrante: IdMinistrante('inexistente'),
+      ),
+      throwsException,
+    );
+    final aposFalha = await repositorio.obterPorId(lista.id);
+    expect(aposFalha?.nome, alterada?.nome);
+    expect(aposFalha?.data, alterada?.data);
+    expect(aposFalha?.idMinistrante, alterada?.idMinistrante);
+
     await repositorio.atualizarContexto(
       lista.id,
       data: null,
       idMinistrante: null,
     );
     final limpa = await repositorio.obterPorId(lista.id);
+    expect(limpa?.nome, alterada?.nome);
     expect(limpa?.data, isNull);
     expect(limpa?.idMinistrante, isNull);
     expect(limpa?.criadaEm, criadaEm);

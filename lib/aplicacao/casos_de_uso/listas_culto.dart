@@ -32,10 +32,16 @@ class CriarListaCulto {
   final GeradorIdListaCulto _geradorId;
   final DateTime Function() _agora;
 
-  Future<ListaCulto> executar(String nome) async {
+  Future<ListaCulto> executar(
+    String nome, {
+    DataCulto? data,
+    IdMinistrante? idMinistrante,
+  }) async {
     final lista = ListaCulto(
       id: _geradorId.gerar(),
       nome: nome,
+      data: data,
+      idMinistrante: idMinistrante,
       criadaEm: _agora().toUtc(),
     );
     await _repositorio.salvar(lista);
@@ -78,6 +84,7 @@ class AtualizarContextoListaCulto {
     IdListaCulto id, {
     required DataCulto? data,
     required IdMinistrante? idMinistrante,
+    String? nome,
   }) async {
     final atual = await _listas.obterPorId(id);
     if (atual == null) throw ListaCultoNaoEncontrada(id);
@@ -87,18 +94,20 @@ class AtualizarContextoListaCulto {
       throw MinistranteNaoEncontrado(idMinistrante);
     }
 
-    await _listas.atualizarContexto(
-      id,
-      data: data,
-      idMinistrante: idMinistrante,
-    );
-    return ListaCulto(
+    final editada = ListaCulto(
       id: atual.id,
-      nome: atual.nome,
+      nome: nome ?? atual.nome,
       data: data,
       idMinistrante: idMinistrante,
       criadaEm: atual.criadaEm,
     );
+    await _listas.atualizarContexto(
+      id,
+      data: data,
+      idMinistrante: idMinistrante,
+      nome: nome == null ? null : editada.nome,
+    );
+    return editada;
   }
 }
 
@@ -187,9 +196,7 @@ class AdicionarMusicasAListaCulto {
       );
     }
 
-    final principais = await _versoesPrincipais.consultar(
-      selecionadas.toSet(),
-    );
+    final principais = await _versoesPrincipais.consultar(selecionadas.toSet());
     for (final idMusica in selecionadas) {
       if (!principais.containsKey(idMusica)) {
         throw StateError('Música sem versão principal: ${idMusica.valor}.');
@@ -249,11 +256,9 @@ class AdicionarMusicaAListaCulto {
     IdListaCulto idLista,
     IdMusica idMusica,
   ) async {
-    final resultado = await _adicionarEmLote.executar(
-      idLista,
-      [idMusica],
-      ignorarJaPresentes: false,
-    );
+    final resultado = await _adicionarEmLote.executar(idLista, [
+      idMusica,
+    ], ignorarJaPresentes: false);
     return resultado.adicionadas.single;
   }
 }

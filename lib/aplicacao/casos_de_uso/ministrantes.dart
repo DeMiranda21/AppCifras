@@ -29,6 +29,14 @@ class ListarMinistrantesAtivos {
       _repositorio.listar(incluirArquivados: false);
 }
 
+class ListarMinistrantes {
+  const ListarMinistrantes(this._repositorio);
+
+  final RepositorioMinistrantes _repositorio;
+
+  Future<List<Ministrante>> executar() => _repositorio.listar();
+}
+
 class ObterMinistrante {
   const ObterMinistrante(this._repositorio);
 

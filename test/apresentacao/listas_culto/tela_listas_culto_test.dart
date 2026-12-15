@@ -2,6 +2,7 @@ import 'package:appcifras/aplicacao/casos_de_uso/ciclo_vida_versoes_musicas.dart
 import 'package:appcifras/aplicacao/casos_de_uso/classificacao_musica.dart';
 import 'package:appcifras/aplicacao/casos_de_uso/editar_versao_musica.dart';
 import 'package:appcifras/aplicacao/casos_de_uso/listas_culto.dart';
+import 'package:appcifras/aplicacao/casos_de_uso/ministrantes.dart';
 import 'package:appcifras/aplicacao/casos_de_uso/musicas.dart';
 import 'package:appcifras/aplicacao/casos_de_uso/versoes_musicas.dart';
 import 'package:appcifras/aplicacao/casos_de_uso/tom_execucao.dart';
@@ -12,6 +13,7 @@ import 'package:appcifras/aplicacao/portas/consulta_versoes_principais.dart';
 import 'package:appcifras/aplicacao/biblioteca/item_biblioteca.dart';
 import 'package:appcifras/aplicacao/portas/gerador_id_item_lista_culto.dart';
 import 'package:appcifras/aplicacao/portas/gerador_id_lista_culto.dart';
+import 'package:appcifras/aplicacao/portas/gerador_id_ministrante.dart';
 import 'package:appcifras/aplicacao/portas/gerador_id_versao_musica.dart';
 import 'package:appcifras/aplicacao/portas/repositorio_tom_execucao.dart';
 import 'package:appcifras/aplicacao/portas/repositorio_classificacao_musica.dart';
@@ -20,6 +22,7 @@ import 'package:appcifras/apresentacao/listas_culto/tela_listas_culto.dart';
 import 'package:appcifras/dominio/entidades/item_lista_culto.dart';
 import 'package:appcifras/dominio/entidades/lista_culto.dart';
 import 'package:appcifras/dominio/entidades/musica.dart';
+import 'package:appcifras/dominio/entidades/ministrante.dart';
 import 'package:appcifras/dominio/entidades/versao_musica.dart';
 import 'package:appcifras/dominio/objetos_de_valor/id_item_lista_culto.dart';
 import 'package:appcifras/dominio/objetos_de_valor/data_culto.dart';
@@ -33,6 +36,7 @@ import 'package:appcifras/dominio/objetos_de_valor/tom.dart';
 import 'package:appcifras/dominio/objetos_de_valor/tag_musica.dart';
 import 'package:appcifras/dominio/repositorios/repositorio_listas_culto.dart';
 import 'package:appcifras/dominio/repositorios/repositorio_musicas.dart';
+import 'package:appcifras/dominio/repositorios/repositorio_ministrantes.dart';
 import 'package:appcifras/dominio/repositorios/repositorio_versoes_musicas.dart';
 import 'package:appcifras/dominio/servicos/parser_documento_chordpro.dart';
 import 'package:flutter/material.dart';
@@ -97,9 +101,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('cria, renomeia e exclui uma lista pela interface', (
-    tester,
-  ) async {
+  testWidgets('cria, edita e exclui uma lista pela interface', (tester) async {
     final cenario = _Cenario();
     await cenario.montar(tester);
 
@@ -113,9 +115,12 @@ void main() {
     expect(find.text('Culto de domingo'), findsOneWidget);
     await tester.tap(find.byTooltip('Ações da lista'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Renomear'));
+    await tester.tap(find.text('Editar'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Culto da noite');
+    await tester.enterText(
+      find.byKey(const ValueKey('nome-lista')),
+      'Culto da noite',
+    );
     await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));
     await tester.pumpAndSettle();
     expect(find.text('Culto da noite'), findsOneWidget);
@@ -128,6 +133,188 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
     await tester.pumpAndSettle();
     expect(find.text('Nenhuma lista de culto criada'), findsOneWidget);
+  });
+
+  testWidgets(
+    'cadastra, alerta duplicidade, renomeia, arquiva e restaura ministrante',
+    (tester) async {
+      final cenario = _Cenario();
+      await cenario.montar(tester);
+      await tester.tap(find.byKey(const ValueKey('gerenciar-ministrantes')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('criar-ministrante')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('nome-ministrante')),
+        'Fernanda',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('criar-ministrante')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('nome-ministrante')),
+        '  FERNÁNDA  ',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nome já cadastrado'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('confirmar-ministrante-duplicado')),
+      );
+      await tester.pumpAndSettle();
+      expect(cenario.ministrantes.valores, hasLength(2));
+
+      final primeiro = cenario.ministrantes.valores.first;
+      final tilePrimeiro = find.byKey(
+        ValueKey('ministrante-${primeiro.id.valor}'),
+      );
+      Finder acaoDoPrimeiro() => find.descendant(
+        of: tilePrimeiro,
+        matching: find.byTooltip('Ações do ministrante'),
+      );
+
+      await tester.tap(acaoDoPrimeiro());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Renomear'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('nome-ministrante')),
+        'Fernanda Souza',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fernanda Souza'), findsOneWidget);
+
+      await tester.tap(acaoDoPrimeiro());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Arquivar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Arquivado'), findsOneWidget);
+
+      await tester.tap(acaoDoPrimeiro());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Restaurar'));
+      await tester.pumpAndSettle();
+      expect(cenario.ministrantes.valores.first.arquivado, isFalse);
+    },
+  );
+
+  testWidgets('cria e edita contexto da Lista preservando criadaEm', (
+    tester,
+  ) async {
+    final cenario = _Cenario();
+    final fernanda = Ministrante(
+      id: IdMinistrante('fernanda'),
+      nome: 'Fernanda',
+      arquivado: false,
+    );
+    await cenario.ministrantes.salvar(fernanda);
+    await cenario.montar(tester);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Criar lista'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('nome-lista')),
+      'Domingo à noite',
+    );
+    await tester.tap(find.byKey(const ValueKey('ministrante-lista')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fernanda').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Definir'));
+    await tester.pumpAndSettle();
+    final calendario = tester.widget<CalendarDatePicker>(
+      find.byType(CalendarDatePicker),
+    );
+    calendario.onDateChanged(DateTime(2026, 11, 8));
+    await tester.pump();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('08/11/2026 · Fernanda'), findsOneWidget);
+    final criadaEm = cenario.listas.listas.single.criadaEm;
+    expect(criadaEm, isNotNull);
+
+    await tester.tap(find.byTooltip('Ações da lista'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Editar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Limpar'));
+    await tester.tap(find.byKey(const ValueKey('ministrante-lista')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ministrante não informado').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Data não informada · Ministrante não informado'),
+      findsOneWidget,
+    );
+    final editada = cenario.listas.listas.single;
+    expect(editada.data, isNull);
+    expect(editada.idMinistrante, isNull);
+    expect(editada.criadaEm, criadaEm);
+  });
+
+  for (final data in [DateTime(1999, 12, 31), DateTime(2100, 12, 31)]) {
+    testWidgets('edita data salva fora da faixa anterior (${data.year})', (
+      tester,
+    ) async {
+      final cenario = _Cenario()
+        ..criarLista(
+          'Culto',
+          data: DataCulto(ano: data.year, mes: data.month, dia: data.day),
+        );
+      await cenario.montar(tester);
+      await tester.tap(find.byTooltip('Ações da lista'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Definir'));
+      await tester.pumpAndSettle();
+
+      final calendario = tester.widget<CalendarDatePicker>(
+        find.byType(CalendarDatePicker),
+      );
+      expect(calendario.initialDate, data);
+      calendario.onDateChanged(DateTime(data.year, 12, 30));
+      await tester.pump();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));
+      await tester.pumpAndSettle();
+      expect(
+        cenario.listas.listas.single.data,
+        DataCulto(ano: data.year, mes: 12, dia: 30),
+      );
+    });
+  }
+
+  testWidgets('Ministrante arquivado permanece visível na Lista antiga', (
+    tester,
+  ) async {
+    final cenario = _Cenario();
+    final fernanda = Ministrante(
+      id: IdMinistrante('fernanda'),
+      nome: 'Fernanda',
+      arquivado: true,
+    );
+    await cenario.ministrantes.salvar(fernanda);
+    cenario.criarLista('Lista antiga', idMinistrante: fernanda.id);
+    await cenario.montar(tester);
+
+    expect(find.text('Data não informada · Fernanda'), findsOneWidget);
+    await tester.tap(find.byTooltip('Ações da lista'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Editar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fernanda (arquivado)'), findsOneWidget);
   });
 
   testWidgets('cancelar exclusão mantém a lista intacta', (tester) async {
@@ -345,7 +532,9 @@ void main() {
     expect(find.text('Esperança'), findsOneWidget);
   });
 
-  testWidgets('seletor leve preserva filtros de Energia e Tags', (tester) async {
+  testWidgets('seletor leve preserva filtros de Energia e Tags', (
+    tester,
+  ) async {
     final cenario = _Cenario()..criarLista('Culto');
     await cenario.montar(tester);
     await tester.tap(find.byKey(const ValueKey('lista-lista-1')));
@@ -393,7 +582,17 @@ void main() {
       cenario.versoes
         ..adicionar(arquivada)
         ..adicionar(alternativa);
-      cenario.adicionarItem('item-1', 'musica-1', 0, idVersao: 'arquivada');
+      const tomDoItem = Tom(
+        notaFundamental: Nota(nome: NomeNota.e),
+        modo: ModoTom.maior,
+      );
+      cenario.adicionarItem(
+        'item-1',
+        'musica-1',
+        0,
+        idVersao: 'arquivada',
+        tom: tomDoItem,
+      );
       await cenario.montar(tester);
       await tester.tap(find.byKey(const ValueKey('lista-lista-1')));
       await tester.pumpAndSettle();
@@ -418,6 +617,7 @@ void main() {
       expect(item.id, IdItemListaCulto('item-1'));
       expect(item.idVersaoMusica, alternativa.id);
       expect(item.posicao, 0);
+      expect(item.tom, tomDoItem);
       await tester.tap(find.byKey(const ValueKey('item-lista-item-1')));
       await tester.pumpAndSettle();
       expect(find.text('Arranjo acústico'), findsOneWidget);
@@ -425,10 +625,18 @@ void main() {
   );
 
   testWidgets('reordena itens usando seus IDs próprios', (tester) async {
+    const tomPrimeiro = Tom(
+      notaFundamental: Nota(nome: NomeNota.e),
+      modo: ModoTom.maior,
+    );
+    const tomSegundo = Tom(
+      notaFundamental: Nota(nome: NomeNota.g),
+      modo: ModoTom.maior,
+    );
     final cenario = _Cenario()
       ..criarLista('Culto')
-      ..adicionarItem('item-1', 'musica-1', 0)
-      ..adicionarItem('item-2', 'musica-2', 1);
+      ..adicionarItem('item-1', 'musica-1', 0, tom: tomPrimeiro)
+      ..adicionarItem('item-2', 'musica-2', 1, tom: tomSegundo);
     await cenario.montar(tester);
     await tester.tap(find.byKey(const ValueKey('lista-lista-1')));
     await tester.pumpAndSettle();
@@ -450,6 +658,7 @@ void main() {
       'item-1',
     ]);
     expect(itens.map((item) => item.idMusica.valor), ['musica-2', 'musica-1']);
+    expect(itens.map((item) => item.tom), [tomSegundo, tomPrimeiro]);
   });
 }
 
@@ -475,6 +684,8 @@ class _Cenario {
   }
 
   final _RepositorioListasFake listas = _RepositorioListasFake();
+  final _RepositorioMinistrantesFake ministrantes =
+      _RepositorioMinistrantesFake();
   final _RepositorioMusicasFake musicas;
   late final _RepositorioVersoesVazio versoes;
   final _RepositorioTomExecucaoFake toms = _RepositorioTomExecucaoFake();
@@ -482,8 +693,21 @@ class _Cenario {
       _RepositorioClassificacaoFake();
   var _proximoIdItem = 1;
 
-  void criarLista(String nome) {
-    listas.salvar(ListaCulto(id: IdListaCulto('lista-1'), nome: nome));
+  void criarLista(
+    String nome, {
+    DataCulto? data,
+    IdMinistrante? idMinistrante,
+    DateTime? criadaEm,
+  }) {
+    listas.salvar(
+      ListaCulto(
+        id: IdListaCulto('lista-1'),
+        nome: nome,
+        data: data,
+        idMinistrante: idMinistrante,
+        criadaEm: criadaEm,
+      ),
+    );
   }
 
   void adicionarItem(
@@ -491,6 +715,7 @@ class _Cenario {
     String idMusica,
     int posicao, {
     String? idVersao,
+    Tom? tom,
   }) {
     listas.adicionarItem(
       ItemListaCulto(
@@ -499,6 +724,7 @@ class _Cenario {
         idMusica: IdMusica(idMusica),
         idVersaoMusica: IdVersaoMusica(idVersao ?? idMusica),
         posicao: posicao,
+        tom: tom,
       ),
     );
   }
@@ -524,7 +750,10 @@ class _Cenario {
             listas,
             _GeradorListaFake(IdListaCulto('lista-1')),
           ),
-          renomearListaCulto: RenomearListaCulto(listas),
+          atualizarContextoListaCulto: AtualizarContextoListaCulto(
+            listas,
+            ministrantes,
+          ),
           excluirListaCulto: ExcluirListaCulto(listas),
           carregarDetalheListaCulto: CarregarDetalheListaCulto(
             _ConsultaDetalheListaCultoFake(listas, musicas, versoes),
@@ -544,6 +773,15 @@ class _Cenario {
           ),
           listarVersoesMusica: ListarVersoesMusica(versoes),
           reordenarItensListaCulto: ReordenarItensListaCulto(listas),
+          atualizarTomItemListaCulto: AtualizarTomItemListaCulto(listas),
+          criarMinistrante: CriarMinistrante(
+            ministrantes,
+            _GeradorMinistranteFake(),
+          ),
+          listarMinistrantes: ListarMinistrantes(ministrantes),
+          renomearMinistrante: RenomearMinistrante(ministrantes),
+          arquivarMinistrante: ArquivarMinistrante(ministrantes),
+          restaurarMinistrante: RestaurarMinistrante(ministrantes),
           listarItensBiblioteca: ListarItensBiblioteca(
             _RepositorioConsultaBibliotecaFake(musicas.musicas),
           ),
@@ -672,11 +910,12 @@ class _RepositorioListasFake implements RepositorioListasCulto {
     IdListaCulto id, {
     required DataCulto? data,
     required IdMinistrante? idMinistrante,
+    String? nome,
   }) async {
     final atual = _porId[id]!;
     _porId[id] = ListaCulto(
       id: id,
-      nome: atual.nome,
+      nome: nome ?? atual.nome,
       data: data,
       idMinistrante: idMinistrante,
       criadaEm: atual.criadaEm,
@@ -749,6 +988,7 @@ class _RepositorioListasFake implements RepositorioListasCulto {
         idMusica: itens[indice].idMusica,
         idVersaoMusica: itens[indice].idVersaoMusica,
         posicao: indice,
+        tom: itens[indice].tom,
       ),
   ];
 }
@@ -914,6 +1154,48 @@ class _ConsultaHistoricoVazia implements ConsultaUltimosTonsHistoricos {
   }) async => const {};
 }
 
+class _GeradorMinistranteFake implements GeradorIdMinistrante {
+  var _proximo = 1;
+
+  @override
+  IdMinistrante gerar() => IdMinistrante('ministrante-${_proximo++}');
+}
+
+class _RepositorioMinistrantesFake implements RepositorioMinistrantes {
+  final Map<IdMinistrante, Ministrante> _porId = {};
+
+  List<Ministrante> get valores => _porId.values.toList();
+
+  @override
+  Future<void> salvar(Ministrante ministrante) async {
+    _porId[ministrante.id] = ministrante;
+  }
+
+  @override
+  Future<Ministrante?> obterPorId(IdMinistrante id) async => _porId[id];
+
+  @override
+  Future<List<Ministrante>> listar({bool incluirArquivados = true}) async =>
+      _porId.values
+          .where((ministrante) => incluirArquivados || !ministrante.arquivado)
+          .toList();
+
+  @override
+  Future<void> renomear(IdMinistrante id, String nome) async {
+    _porId[id] = _porId[id]!.renomear(nome);
+  }
+
+  @override
+  Future<void> arquivar(IdMinistrante id) async {
+    _porId[id] = _porId[id]!.arquivar();
+  }
+
+  @override
+  Future<void> restaurar(IdMinistrante id) async {
+    _porId[id] = _porId[id]!.restaurar();
+  }
+}
+
 class _RepositorioConsultaBibliotecaFake
     implements RepositorioConsultaBiblioteca {
   _RepositorioConsultaBibliotecaFake(Iterable<Musica> musicas)
@@ -938,8 +1220,7 @@ class _RepositorioConsultaBibliotecaFake
   ];
 }
 
-class _RepositorioClassificacaoFake
-    implements RepositorioClassificacaoMusica {
+class _RepositorioClassificacaoFake implements RepositorioClassificacaoMusica {
   final Map<IdMusica, ClassificacaoMusica> _valores = {};
 
   void definir(IdMusica id, ClassificacaoMusica classificacao) {

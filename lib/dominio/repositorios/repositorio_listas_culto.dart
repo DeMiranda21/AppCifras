@@ -20,6 +20,7 @@ abstract interface class RepositorioListasCulto {
     IdListaCulto id, {
     required DataCulto? data,
     required IdMinistrante? idMinistrante,
+    String? nome,
   });
 
   Future<void> excluir(IdListaCulto id);

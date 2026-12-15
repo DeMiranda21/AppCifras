@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../aplicacao/casos_de_uso/classificacao_musica.dart';
 import '../../aplicacao/casos_de_uso/editar_versao_musica.dart';
+import '../../aplicacao/casos_de_uso/listas_culto.dart';
 import '../../aplicacao/casos_de_uso/musicas.dart';
 import '../../aplicacao/casos_de_uso/tom_execucao.dart';
 import '../../aplicacao/casos_de_uso/versoes_musicas.dart';
@@ -15,6 +16,7 @@ import '../../dominio/entidades/musica.dart';
 import '../../dominio/entidades/versao_musica.dart';
 import '../../dominio/erros/musica_em_uso_em_lista.dart';
 import '../../dominio/erros/musica_nao_encontrada.dart';
+import '../../dominio/objetos_de_valor/id_item_lista_culto.dart';
 import '../../dominio/objetos_de_valor/id_musica.dart';
 import '../../dominio/objetos_de_valor/id_versao_musica.dart';
 import '../../dominio/objetos_de_valor/tom.dart';
@@ -45,6 +47,7 @@ class TelaVisualizacaoMusica extends StatefulWidget {
     this.salvarClassificacaoMusica,
     this.aoAlterarBiblioteca,
     this.contextoListaCulto,
+    this.atualizarTomItemListaCulto,
     this.medicaoDesempenho,
     this.controleTelaAtiva = const ControleTelaAtivaWakelockPlus(),
   });
@@ -67,6 +70,7 @@ class TelaVisualizacaoMusica extends StatefulWidget {
   final SalvarUltimoTomExecucao? salvarUltimoTomExecucao;
   final RemoverUltimoTomExecucao? removerUltimoTomExecucao;
   final ContextoNavegacaoListaCulto? contextoListaCulto;
+  final AtualizarTomItemListaCulto? atualizarTomItemListaCulto;
   final MedicaoDesempenhoVisualizacao? medicaoDesempenho;
   final ControleTelaAtiva controleTelaAtiva;
 
@@ -84,6 +88,7 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
   late IdMusica _idMusicaAtual;
   late IdVersaoMusica _idVersaoMusicaAtual;
   ContextoNavegacaoListaCulto? _contextoListaCulto;
+  final _tonsEmGravacao = <IdItemListaCulto>{};
   final _rolagem = ScrollController();
   final _ponteirosDoZoom = <int, Offset>{};
   Tom? _tomExecucao;
@@ -178,6 +183,7 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
   }
 
   Future<void> _alterarTom(Musica musica, Tom tomInicial, int semitons) async {
+    if (_gravandoTomDoItemAtual) return;
     final tomAtual = _tomExecucao ?? tomInicial;
     final novoTom = _alterarTomExecucao.executar(tomAtual, semitons);
     final resultado = _projetarMusica.executar(musica, novoTom);
@@ -192,9 +198,44 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
       return;
     }
 
-    setState(() {
-      _tomExecucao = novoTom;
-    });
+    final contextoLista = _contextoListaCulto;
+    if (contextoLista != null) {
+      final atualizarTomItem = widget.atualizarTomItemListaCulto;
+      if (atualizarTomItem == null) {
+        setState(() => _tomExecucao = novoTom);
+        return;
+      }
+      final idItem = contextoLista.itemAtual.id;
+      setState(() => _tonsEmGravacao.add(idItem));
+      try {
+        final itemAtualizado = await atualizarTomItem.executar(
+          contextoLista.idLista,
+          idItem,
+          novoTom,
+        );
+        if (!mounted) return;
+        setState(() {
+          final contextoAtual = _contextoListaCulto!;
+          _contextoListaCulto = contextoAtual.substituirItem(itemAtualizado);
+          if (contextoAtual.itemAtual.id == idItem) {
+            _tomExecucao = itemAtualizado.tom;
+          }
+        });
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Não foi possível salvar o tom neste item.'),
+            ),
+          );
+        }
+      } finally {
+        if (mounted) setState(() => _tonsEmGravacao.remove(idItem));
+      }
+      return;
+    }
+
+    setState(() => _tomExecucao = novoTom);
     try {
       if (novoTom == musica.tomOriginal) {
         await widget.removerUltimoTomExecucao?.executar(_idVersaoMusicaAtual);
@@ -236,6 +277,9 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
       }
     });
   }
+
+  bool get _gravandoTomDoItemAtual =>
+      _tonsEmGravacao.contains(_contextoListaCulto?.itemAtual.id);
 
   void _iniciarPonteiroDoZoom(PointerDownEvent evento) {
     _ponteirosDoZoom[evento.pointer] = evento.position;
@@ -588,14 +632,14 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
                               widget.listarVersoesMusica != null
                           ? () => _abrirSeletorVersoes(dadosVisualizacao.versao)
                           : null,
-                      aoDiminuirTom: _excluindo
+                      aoDiminuirTom: _excluindo || _gravandoTomDoItemAtual
                           ? null
                           : () => _alterarTom(
                               musica,
                               dadosVisualizacao.tomInicial,
                               -1,
                             ),
-                      aoAumentarTom: _excluindo
+                      aoAumentarTom: _excluindo || _gravandoTomDoItemAtual
                           ? null
                           : () => _alterarTom(
                               musica,
@@ -649,17 +693,20 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
   Future<_DadosVisualizacaoMusica?>
   _executarCarregamentoDadosVisualizacao() async {
     final medicao = widget.medicaoDesempenho;
+    final idMusica = _idMusicaAtual;
+    final idVersao = _idVersaoMusicaAtual;
+    final tomDoItem = _contextoListaCulto?.itemAtual.tom;
     final catalogo = medicao == null
-        ? await widget.obterMusicaPorId.executar(_idMusicaAtual)
+        ? await widget.obterMusicaPorId.executar(idMusica)
         : await medicao.medirCarregamentoCatalogo(
-            () => widget.obterMusicaPorId.executar(_idMusicaAtual),
+            () => widget.obterMusicaPorId.executar(idMusica),
           );
     if (catalogo == null) {
       medicao?.marcarDadosProntos();
       return null;
     }
     Future<VersaoMusica> carregarVersao() async =>
-        await widget.obterVersaoMusicaPorId?.executar(_idVersaoMusicaAtual) ??
+        await widget.obterVersaoMusicaPorId?.executar(idVersao) ??
         catalogo.versaoPrincipal;
     final versao = medicao == null
         ? await carregarVersao()
@@ -684,11 +731,13 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
       artista: catalogo.artista,
       versaoPrincipal: versaoParaProjecao,
     );
-    final ultimoTom = await widget.obterUltimoTomExecucao?.executar(versao.id);
+    final ultimoTom = tomDoItem != null
+        ? null
+        : await widget.obterUltimoTomExecucao?.executar(versao.id);
     final dados = _DadosVisualizacaoMusica(
       musica: musica,
       versao: versao,
-      tomInicial: ultimoTom ?? musica.tomOriginal,
+      tomInicial: tomDoItem ?? ultimoTom ?? musica.tomOriginal,
     );
     medicao?.marcarDadosProntos();
     return dados;

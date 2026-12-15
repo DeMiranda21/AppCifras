@@ -23,11 +23,13 @@ class TelaDetalheListaCulto extends StatefulWidget {
   const TelaDetalheListaCulto({
     super.key,
     required this.lista,
+    required this.nomeMinistrante,
     required this.carregarDetalheListaCulto,
     required this.adicionarMusicasAListaCulto,
     required this.removerItemListaCulto,
     required this.trocarVersaoItemListaCulto,
     required this.reordenarItensListaCulto,
+    required this.atualizarTomItemListaCulto,
     required this.listarVersoesMusica,
     required this.listarItensBiblioteca,
     this.listarClassificacoesMusicas,
@@ -39,15 +41,18 @@ class TelaDetalheListaCulto extends StatefulWidget {
     this.salvarUltimoTomExecucao,
     this.removerUltimoTomExecucao,
     this.obterVersaoMusicaPorId,
+    this.aoAlterarBiblioteca,
   });
 
   final ListaCulto lista;
+  final String? nomeMinistrante;
   final CarregarDetalheListaCulto carregarDetalheListaCulto;
   final AdicionarMusicasAListaCulto adicionarMusicasAListaCulto;
   final RemoverItemListaCulto removerItemListaCulto;
   final TrocarVersaoItemListaCulto trocarVersaoItemListaCulto;
   final ListarVersoesMusica listarVersoesMusica;
   final ReordenarItensListaCulto reordenarItensListaCulto;
+  final AtualizarTomItemListaCulto atualizarTomItemListaCulto;
   final ListarItensBiblioteca listarItensBiblioteca;
   final ListarClassificacoesMusicas? listarClassificacoesMusicas;
   final ObterMusicaPorId obterMusicaPorId;
@@ -58,6 +63,7 @@ class TelaDetalheListaCulto extends StatefulWidget {
   final SalvarUltimoTomExecucao? salvarUltimoTomExecucao;
   final RemoverUltimoTomExecucao? removerUltimoTomExecucao;
   final ObterVersaoMusicaPorId? obterVersaoMusicaPorId;
+  final VoidCallback? aoAlterarBiblioteca;
 
   @override
   State<TelaDetalheListaCulto> createState() => _TelaDetalheListaCultoState();
@@ -260,8 +266,8 @@ class _TelaDetalheListaCultoState extends State<TelaDetalheListaCulto> {
       itens: [for (final item in itens) item.item],
       indiceAtual: indiceAtual,
     );
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+    final excluida = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
         builder: (context) => TelaVisualizacaoMusica(
           idMusica: contexto.itemAtual.idMusica,
           idVersaoMusica: contexto.itemAtual.idVersaoMusica,
@@ -274,10 +280,13 @@ class _TelaDetalheListaCultoState extends State<TelaDetalheListaCulto> {
           salvarUltimoTomExecucao: widget.salvarUltimoTomExecucao,
           removerUltimoTomExecucao: widget.removerUltimoTomExecucao,
           contextoListaCulto: contexto,
+          atualizarTomItemListaCulto: widget.atualizarTomItemListaCulto,
+          aoAlterarBiblioteca: widget.aoAlterarBiblioteca,
           medicaoDesempenho: medicao,
         ),
       ),
     );
+    if (excluida == true) widget.aoAlterarBiblioteca?.call();
     if (mounted) _recarregar();
   }
 
@@ -290,9 +299,17 @@ class _TelaDetalheListaCultoState extends State<TelaDetalheListaCulto> {
       icon: const Icon(Icons.add),
       label: const Text('Adicionar músicas'),
     ),
-    body: FutureBuilder<List<ItemDetalheListaCulto>>(
-      future: _itens,
-      builder: (context, resultado) {
+    body: Column(
+      children: [
+        _ContextoListaCulto(
+          lista: widget.lista,
+          nomeMinistrante: widget.nomeMinistrante,
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: FutureBuilder<List<ItemDetalheListaCulto>>(
+            future: _itens,
+            builder: (context, resultado) {
         if (resultado.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -305,7 +322,7 @@ class _TelaDetalheListaCultoState extends State<TelaDetalheListaCulto> {
         if (itens.isEmpty) {
           return _EstadoItensVazio(onAdicionar: _adicionarMusicas);
         }
-        return ReorderableListView.builder(
+              return ReorderableListView.builder(
           itemCount: itens.length,
           onReorderItem: (antigo, novo) => _reordenar(itens, antigo, novo),
           itemBuilder: (context, indice) {
@@ -343,9 +360,45 @@ class _TelaDetalheListaCultoState extends State<TelaDetalheListaCulto> {
             );
           },
         );
-      },
+            },
+          ),
+        ),
+      ],
     ),
   );
+}
+
+class _ContextoListaCulto extends StatelessWidget {
+  const _ContextoListaCulto({
+    required this.lista,
+    required this.nomeMinistrante,
+  });
+
+  final ListaCulto lista;
+  final String? nomeMinistrante;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = lista.data;
+    final textoData = data == null
+        ? 'Data não informada'
+        : '${data.dia.toString().padLeft(2, '0')}/'
+              '${data.mes.toString().padLeft(2, '0')}/${data.ano}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Row(
+        children: [
+          const Icon(Icons.event_outlined, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '$textoData · ${nomeMinistrante ?? 'Ministrante não informado'}',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _EstadoItensVazio extends StatelessWidget {

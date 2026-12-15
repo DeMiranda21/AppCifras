@@ -4,6 +4,7 @@ import 'package:appcifras/aplicacao/casos_de_uso/ciclo_vida_versoes_musicas.dart
 import 'dart:async';
 
 import 'package:appcifras/aplicacao/casos_de_uso/musicas.dart';
+import 'package:appcifras/aplicacao/casos_de_uso/listas_culto.dart';
 import 'package:appcifras/aplicacao/casos_de_uso/tom_execucao.dart';
 import 'package:appcifras/aplicacao/casos_de_uso/versoes_musicas.dart';
 import 'package:appcifras/aplicacao/diagnostico/medicao_desempenho_visualizacao.dart';
@@ -23,6 +24,7 @@ import 'package:appcifras/dominio/objetos_de_valor/id_versao_musica.dart';
 import 'package:appcifras/dominio/objetos_de_valor/nota.dart';
 import 'package:appcifras/dominio/objetos_de_valor/tom.dart';
 import 'package:appcifras/dominio/repositorios/repositorio_musicas.dart';
+import 'package:appcifras/dominio/repositorios/repositorio_listas_culto.dart';
 import 'package:appcifras/dominio/repositorios/repositorio_versoes_musicas.dart';
 import 'package:appcifras/dominio/servicos/parser_documento_chordpro.dart';
 import 'package:flutter/material.dart';
@@ -65,6 +67,13 @@ void _confirmarPontoInterativoDaCifra(WidgetTester tester, Offset ponto) {
 void main() {
   final parser = ParserDocumentoChordPro();
 
+  Tom tom(String valor) => parser
+      .interpretar('{key: $valor}')
+      .elementos
+      .whereType<DiretivaTomChordPro>()
+      .single
+      .tom!;
+
   Musica musica(String conteudo) => Musica(
     id: IdMusica('musica-1'),
     documento: parser.interpretar(
@@ -90,6 +99,7 @@ void main() {
   ContextoNavegacaoListaCulto contextoDaLista(
     List<Musica> musicas, {
     required int indiceAtual,
+    List<Tom?>? tons,
   }) => ContextoNavegacaoListaCulto(
     idLista: IdListaCulto('lista-1'),
     itens: [
@@ -99,6 +109,7 @@ void main() {
           idLista: IdListaCulto('lista-1'),
           idMusica: musicas[indice].id,
           posicao: indice,
+          tom: tons?[indice],
         ),
     ],
     indiceAtual: indiceAtual,
@@ -114,6 +125,7 @@ void main() {
     ContextoNavegacaoListaCulto? contextoListaCulto,
     ControleTelaAtiva? controleTelaAtiva,
     MedicaoDesempenhoVisualizacao? medicaoDesempenho,
+    AtualizarTomItemListaCulto? atualizarTomItemListaCulto,
   }) {
     final versoesEdicao =
         repositorioVersoes ??
@@ -167,6 +179,7 @@ void main() {
                 ? null
                 : RemoverUltimoTomExecucao(repositorioTomExecucao),
             contextoListaCulto: contextoListaCulto,
+            atualizarTomItemListaCulto: atualizarTomItemListaCulto,
             medicaoDesempenho: medicaoDesempenho,
             controleTelaAtiva: controleTelaAtiva ?? _ControleTelaAtivaFake(),
           ),
@@ -1175,6 +1188,138 @@ void main() {
     expect(find.text('Original: C'), findsOneWidget);
   });
 
+  testWidgets(
+    'Lista usa o tom persistido do item sem consultar preferência global',
+    (tester) async {
+      final original = musica('[C]Letra');
+      final preferencias = _RepositorioTomExecucaoFake()
+        .._tons[original.versaoPrincipal.id] = tom('G');
+      final contexto = contextoDaLista(
+        [original],
+        indiceAtual: 0,
+        tons: [tom('E')],
+      );
+
+      await montarTelaComRepositorio(
+        tester,
+        _RepositorioMemoria(original),
+        repositorioTomExecucao: preferencias,
+        contextoListaCulto: contexto,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tom: E'), findsOneWidget);
+      expect(preferencias.obtencoes, 0);
+      expect(preferencias.salvamentos, 0);
+    },
+  );
+
+  testWidgets('salvar tom pendente preserva o item aberto após swipe', (
+    tester,
+  ) async {
+    final primeira = musicaComId('musica-1', 'Primeira', '[C]Letra inicial');
+    final segunda = musicaComId('musica-2', 'Segunda', '[C]Letra seguinte');
+    final contexto = contextoDaLista(
+      [primeira, segunda],
+      indiceAtual: 0,
+      tons: [tom('E'), tom('G')],
+    );
+    final concluir = Completer<void>();
+    final listas = _RepositorioListasTomFake(contexto.itens)
+      ..gravacaoPendente = concluir.future;
+    await montarTelaComRepositorio(
+      tester,
+      _RepositorioColecao([primeira, segunda]),
+      contextoListaCulto: contexto,
+      atualizarTomItemListaCulto: AtualizarTomItemListaCulto(listas),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Aumentar tom'));
+    await tester.pumpAndSettle();
+    expect(listas.itens.first.tom, tom('E'));
+    await arrastarCifra(tester, const Offset(-160, 0));
+    expect(find.text('2 de 2'), findsOneWidget);
+    expect(find.text('Tom: G'), findsOneWidget);
+
+    concluir.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('2 de 2'), findsOneWidget);
+    expect(find.text('Letra seguinte'), findsOneWidget);
+    expect(find.text('Tom: G'), findsOneWidget);
+
+    await arrastarCifra(tester, const Offset(160, 0));
+    expect(find.text('1 de 2'), findsOneWidget);
+    expect(find.text('Tom: F'), findsOneWidget);
+    expect(listas.itens.map((item) => item.tom), [tom('F'), tom('G')]);
+  });
+
+  testWidgets(
+    'item legado usa fallback temporário e primeira alteração fica só na Lista',
+    (tester) async {
+      final primeira = musicaComId('musica-1', 'Primeira', '[C]Primeira');
+      final segunda = musicaComId('musica-2', 'Segunda', '[C]Segunda');
+      final contexto = contextoDaLista(
+        [primeira, segunda],
+        indiceAtual: 0,
+        tons: [null, tom('D')],
+      );
+      final listas = _RepositorioListasTomFake(contexto.itens);
+      final preferencias = _RepositorioTomExecucaoFake()
+        .._tons[primeira.versaoPrincipal.id] = tom('G');
+
+      await montarTelaComRepositorio(
+        tester,
+        _RepositorioColecao([primeira, segunda]),
+        repositorioTomExecucao: preferencias,
+        contextoListaCulto: contexto,
+        atualizarTomItemListaCulto: AtualizarTomItemListaCulto(listas),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tom: G'), findsOneWidget);
+      expect(listas.itens.first.tom, isNull);
+      await tester.tap(find.byTooltip('Aumentar tom'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tom: G#'), findsOneWidget);
+      expect(listas.itens.first.tom, tom('G#'));
+      expect(preferencias._tons[primeira.versaoPrincipal.id], tom('G'));
+      expect(preferencias.salvamentos, 0);
+
+      await arrastarCifra(tester, const Offset(-160, 0));
+      expect(find.text('Tom: D'), findsOneWidget);
+      await arrastarCifra(tester, const Offset(160, 0));
+      expect(find.text('Tom: G#'), findsOneWidget);
+      expect(preferencias.obtencoes, 1);
+    },
+  );
+
+  testWidgets(
+    'item legado sem preferência global usa o tom original sem persistir',
+    (tester) async {
+      final original = musica('[C]Letra');
+      final contexto = contextoDaLista(
+        [original],
+        indiceAtual: 0,
+        tons: [null],
+      );
+      final listas = _RepositorioListasTomFake(contexto.itens);
+
+      await montarTelaComRepositorio(
+        tester,
+        _RepositorioMemoria(original),
+        repositorioTomExecucao: _RepositorioTomExecucaoFake(),
+        contextoListaCulto: contexto,
+        atualizarTomItemListaCulto: AtualizarTomItemListaCulto(listas),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tom: C'), findsOneWidget);
+      expect(listas.itens.single.tom, isNull);
+    },
+  );
+
   testWidgets('abre nova versão editada sem alterar o tom da principal', (
     tester,
   ) async {
@@ -1322,10 +1467,14 @@ class _RepositorioColecao implements RepositorioMusicas {
 
 class _RepositorioTomExecucaoFake implements RepositorioTomExecucao {
   final Map<IdVersaoMusica, Tom> _tons = {};
+  var obtencoes = 0;
+  var salvamentos = 0;
 
   @override
-  Future<Tom?> obterUltimoTom(IdVersaoMusica idVersaoMusica) async =>
-      _tons[idVersaoMusica];
+  Future<Tom?> obterUltimoTom(IdVersaoMusica idVersaoMusica) async {
+    obtencoes += 1;
+    return _tons[idVersaoMusica];
+  }
 
   @override
   Future<void> removerUltimoTom(IdVersaoMusica idVersaoMusica) async {
@@ -1334,8 +1483,45 @@ class _RepositorioTomExecucaoFake implements RepositorioTomExecucao {
 
   @override
   Future<void> salvarUltimoTom(IdVersaoMusica idVersaoMusica, Tom tom) async {
+    salvamentos += 1;
     _tons[idVersaoMusica] = tom;
   }
+}
+
+class _RepositorioListasTomFake implements RepositorioListasCulto {
+  _RepositorioListasTomFake(Iterable<ItemListaCulto> itens)
+    : itens = List<ItemListaCulto>.from(itens);
+
+  final List<ItemListaCulto> itens;
+  Future<void>? gravacaoPendente;
+
+  @override
+  Future<List<ItemListaCulto>> listarItens(IdListaCulto idLista) async =>
+      List.unmodifiable(itens.where((item) => item.idLista == idLista));
+
+  @override
+  Future<void> atualizarTomItem(
+    IdListaCulto idLista,
+    IdItemListaCulto idItem,
+    Tom tom,
+  ) async {
+    if (gravacaoPendente case final pendente?) await pendente;
+    final indice = itens.indexWhere(
+      (item) => item.idLista == idLista && item.id == idItem,
+    );
+    final atual = itens[indice];
+    itens[indice] = ItemListaCulto(
+      id: atual.id,
+      idLista: atual.idLista,
+      idMusica: atual.idMusica,
+      idVersaoMusica: atual.idVersaoMusica,
+      posicao: atual.posicao,
+      tom: tom,
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _RepositorioVersoesMemoria implements RepositorioVersoesMusicas {

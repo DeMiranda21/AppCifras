@@ -33,4 +33,18 @@ class ContextoNavegacaoListaCulto {
         itens: itens,
         indiceAtual: indice,
       );
+
+  ContextoNavegacaoListaCulto substituirItem(ItemListaCulto item) {
+    final indice = itens.indexWhere((candidato) => candidato.id == item.id);
+    if (indice < 0) {
+      throw ArgumentError.value(item.id, 'item', 'O item não pertence à lista.');
+    }
+    final atualizados = List<ItemListaCulto>.from(itens);
+    atualizados[indice] = item;
+    return ContextoNavegacaoListaCulto(
+      idLista: idLista,
+      itens: atualizados,
+      indiceAtual: indiceAtual,
+    );
+  }
 }

@@ -225,6 +225,7 @@ class ComposicaoAppCifras {
        listarMinistrantesAtivos = ListarMinistrantesAtivos(
          repositorioMinistrantes,
        ),
+       listarMinistrantes = ListarMinistrantes(repositorioMinistrantes),
        obterMinistrante = ObterMinistrante(repositorioMinistrantes),
        renomearMinistrante = RenomearMinistrante(repositorioMinistrantes),
        arquivarMinistrante = ArquivarMinistrante(repositorioMinistrantes),
@@ -297,6 +298,7 @@ class ComposicaoAppCifras {
   final ReordenarItensListaCulto reordenarItensListaCulto;
   final CriarMinistrante criarMinistrante;
   final ListarMinistrantesAtivos listarMinistrantesAtivos;
+  final ListarMinistrantes listarMinistrantes;
   final ObterMinistrante obterMinistrante;
   final RenomearMinistrante renomearMinistrante;
   final ArquivarMinistrante arquivarMinistrante;

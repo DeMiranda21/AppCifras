@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../aplicacao/casos_de_uso/classificacao_musica.dart';
 import '../../aplicacao/casos_de_uso/editar_versao_musica.dart';
 import '../../aplicacao/casos_de_uso/listas_culto.dart';
+import '../../aplicacao/casos_de_uso/ministrantes.dart';
 import '../../aplicacao/casos_de_uso/musicas.dart';
 import '../../aplicacao/casos_de_uso/salvar_rascunho_chordpro.dart';
 import '../../aplicacao/casos_de_uso/tom_execucao.dart';
@@ -45,13 +46,19 @@ class TelaBiblioteca extends StatefulWidget {
     this.salvarClassificacaoMusica,
     this.listarListasCulto,
     this.criarListaCulto,
-    this.renomearListaCulto,
+    this.atualizarContextoListaCulto,
     this.excluirListaCulto,
     this.carregarDetalheListaCulto,
     this.adicionarMusicasAListaCulto,
     this.removerItemListaCulto,
     this.trocarVersaoItemListaCulto,
     this.reordenarItensListaCulto,
+    this.atualizarTomItemListaCulto,
+    this.criarMinistrante,
+    this.listarMinistrantes,
+    this.renomearMinistrante,
+    this.arquivarMinistrante,
+    this.restaurarMinistrante,
     this.atualizarBibliotecaOficial,
     this.obterEstadoBibliotecaOficial,
     this.obterInformacoesApp,
@@ -76,13 +83,19 @@ class TelaBiblioteca extends StatefulWidget {
   final SalvarClassificacaoMusica? salvarClassificacaoMusica;
   final ListarListasCulto? listarListasCulto;
   final CriarListaCulto? criarListaCulto;
-  final RenomearListaCulto? renomearListaCulto;
+  final AtualizarContextoListaCulto? atualizarContextoListaCulto;
   final ExcluirListaCulto? excluirListaCulto;
   final CarregarDetalheListaCulto? carregarDetalheListaCulto;
   final AdicionarMusicasAListaCulto? adicionarMusicasAListaCulto;
   final RemoverItemListaCulto? removerItemListaCulto;
   final TrocarVersaoItemListaCulto? trocarVersaoItemListaCulto;
   final ReordenarItensListaCulto? reordenarItensListaCulto;
+  final AtualizarTomItemListaCulto? atualizarTomItemListaCulto;
+  final CriarMinistrante? criarMinistrante;
+  final ListarMinistrantes? listarMinistrantes;
+  final RenomearMinistrante? renomearMinistrante;
+  final ArquivarMinistrante? arquivarMinistrante;
+  final RestaurarMinistrante? restaurarMinistrante;
   final Future<ResultadoAtualizacaoBibliotecaOficial> Function()?
   atualizarBibliotecaOficial;
   final Future<EstadoBibliotecaOficial?> Function()?
@@ -186,16 +199,17 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
   Future<void> _abrirListasCulto() async {
     final listarListasCulto = widget.listarListasCulto;
     final criarListaCulto = widget.criarListaCulto;
-    final renomearListaCulto = widget.renomearListaCulto;
+    final atualizarContextoListaCulto = widget.atualizarContextoListaCulto;
     final excluirListaCulto = widget.excluirListaCulto;
     final carregarDetalheListaCulto = widget.carregarDetalheListaCulto;
     final adicionarMusicasAListaCulto = widget.adicionarMusicasAListaCulto;
     final removerItemListaCulto = widget.removerItemListaCulto;
     final trocarVersaoItemListaCulto = widget.trocarVersaoItemListaCulto;
     final reordenarItensListaCulto = widget.reordenarItensListaCulto;
+    final atualizarTomItemListaCulto = widget.atualizarTomItemListaCulto;
     if (listarListasCulto == null ||
         criarListaCulto == null ||
-        renomearListaCulto == null ||
+        atualizarContextoListaCulto == null ||
         excluirListaCulto == null ||
         carregarDetalheListaCulto == null ||
         adicionarMusicasAListaCulto == null ||
@@ -204,15 +218,22 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
         trocarVersaoItemListaCulto == null ||
         widget.listarVersoesMusica == null ||
         widget.obterVersaoMusicaPorId == null ||
+        atualizarTomItemListaCulto == null ||
+        widget.criarMinistrante == null ||
+        widget.listarMinistrantes == null ||
+        widget.renomearMinistrante == null ||
+        widget.arquivarMinistrante == null ||
+        widget.restaurarMinistrante == null ||
         reordenarItensListaCulto == null) {
       return;
     }
+    var bibliotecaAlterada = false;
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (context) => TelaListasCulto(
           listarListasCulto: listarListasCulto,
           criarListaCulto: criarListaCulto,
-          renomearListaCulto: renomearListaCulto,
+          atualizarContextoListaCulto: atualizarContextoListaCulto,
           excluirListaCulto: excluirListaCulto,
           carregarDetalheListaCulto: carregarDetalheListaCulto,
           adicionarMusicasAListaCulto: adicionarMusicasAListaCulto,
@@ -220,6 +241,12 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
           trocarVersaoItemListaCulto: trocarVersaoItemListaCulto,
           listarVersoesMusica: widget.listarVersoesMusica!,
           reordenarItensListaCulto: reordenarItensListaCulto,
+          atualizarTomItemListaCulto: atualizarTomItemListaCulto,
+          criarMinistrante: widget.criarMinistrante!,
+          listarMinistrantes: widget.listarMinistrantes!,
+          renomearMinistrante: widget.renomearMinistrante!,
+          arquivarMinistrante: widget.arquivarMinistrante!,
+          restaurarMinistrante: widget.restaurarMinistrante!,
           listarItensBiblioteca: widget.listarItensBiblioteca!,
           listarClassificacoesMusicas: widget.listarClassificacoesMusicas,
           obterMusicaPorId: widget.obterMusicaPorId,
@@ -230,10 +257,11 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
           salvarUltimoTomExecucao: widget.salvarUltimoTomExecucao,
           removerUltimoTomExecucao: widget.removerUltimoTomExecucao,
           obterVersaoMusicaPorId: widget.obterVersaoMusicaPorId,
+          aoAlterarBiblioteca: () => bibliotecaAlterada = true,
         ),
       ),
     );
-    if (mounted) {
+    if (mounted && bibliotecaAlterada) {
       setState(
         () =>
             _recarregarMusicas(MotivoCarregamentoBiblioteca.retornoListasCulto),

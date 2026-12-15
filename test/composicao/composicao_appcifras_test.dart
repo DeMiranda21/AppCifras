@@ -220,6 +220,7 @@ class _RepositorioListasCultoVazio implements RepositorioListasCulto {
     IdListaCulto id, {
     required DataCulto? data,
     required IdMinistrante? idMinistrante,
+    String? nome,
   }) async {}
 
   @override

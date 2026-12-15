@@ -364,10 +364,11 @@ class _ListasFake implements RepositorioListasCulto {
     IdListaCulto id, {
     required DataCulto? data,
     required IdMinistrante? idMinistrante,
+    String? nome,
   }) async {
     lista = ListaCulto(
       id: lista.id,
-      nome: lista.nome,
+      nome: nome ?? lista.nome,
       data: data,
       idMinistrante: idMinistrante,
       criadaEm: lista.criadaEm,

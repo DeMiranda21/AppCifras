@@ -809,8 +809,10 @@ class BancoBiblioteca extends _$BancoBiblioteca {
     required String id,
     required int? data,
     required String? idMinistrante,
+    String? nome,
   }) => (update(listasCulto)..where((tabela) => tabela.id.equals(id))).write(
     ListasCultoCompanion(
+      nome: nome == null ? const Value.absent() : Value(nome),
       data: Value(data),
       idMinistrante: Value(idMinistrante),
     ),

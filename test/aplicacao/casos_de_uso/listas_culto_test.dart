@@ -450,11 +450,12 @@ class _RepositorioListasCultoFake implements RepositorioListasCulto {
     IdListaCulto id, {
     required DataCulto? data,
     required IdMinistrante? idMinistrante,
+    String? nome,
   }) async {
     final atual = _listas[id]!;
     _listas[id] = ListaCulto(
       id: id,
-      nome: atual.nome,
+      nome: nome ?? atual.nome,
       data: data,
       idMinistrante: idMinistrante,
       criadaEm: atual.criadaEm,

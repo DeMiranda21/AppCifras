@@ -67,11 +67,16 @@ class RepositorioListasCultoLocal implements RepositorioListasCulto {
     IdListaCulto id, {
     required DataCulto? data,
     required IdMinistrante? idMinistrante,
+    String? nome,
   }) async {
+    final nomeValidado = nome == null
+        ? null
+        : ListaCulto(id: id, nome: nome).nome;
     final linhasAtualizadas = await _banco.atualizarContextoListaCulto(
       id: id.valor,
       data: data == null ? null : _codecData.codificar(data),
       idMinistrante: idMinistrante?.valor,
+      nome: nomeValidado,
     );
     if (linhasAtualizadas != 1) throw ListaCultoNaoEncontrada(id);
   }
