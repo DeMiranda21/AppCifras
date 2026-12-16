@@ -205,10 +205,21 @@ somente o fallback de músicas adicionadas depois. Trocar a versão de um item
 também preserva seu tom; item com tom nulo continua nulo e usa o fallback
 temporário correspondente à nova versão.
 
+### H2 — histórico ao adicionar músicas
+
+No seletor **Adicionar músicas**, a última utilização considera qualquer
+versão da música em Listas datadas do Ministrante, inclusive itens sem tom.
+O último tom considera somente registros com tom na versão que será incluída.
+As duas informações podem vir de ocorrências diferentes. O resumo indica
+quantas músicas selecionadas têm histórico. Sem Ministrante associado,
+o seletor informa essa ausência e mantém a inclusão disponível.
+
+A última utilização, o último tom por versão e o resumo foram validados
+no Galaxy A72 com o build `ead194d-dirty`.
+
 ### Evoluções de histórico
 
-A seleção de músicas poderá mostrar última utilização e último tom do
-Ministrante. Filtros previstos incluem Ministrante, Energia, nunca usada, não
+Filtros previstos incluem Ministrante, Energia, nunca usada, não
 usada há mais de 30 dias e não usada há mais de 60 dias. Outros intervalos
 dependem do uso real; não há algoritmo automático aprovado para montar ou
 sugerir repertórios.

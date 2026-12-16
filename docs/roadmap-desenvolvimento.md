@@ -202,11 +202,16 @@ aprovados e 2 ignorados. `flutter analyze` passou. O schema permanece em 10.
 - atualizar em memória o item cujo tom foi salvo, preservando o índice e o
   tom de outra cifra aberta por swipe durante a gravação.
 
-### H2 — Histórico aplicado à Lista (prevista)
+### H2 — Histórico aplicado à Lista, entregue
 
-- mostrar última utilização e último tom do Ministrante ao adicionar músicas;
-- apresentar resumo histórico útil à preparação da Lista;
-- ampliar filtros somente sobre as consultas agregadas entregues em H1b.
+Implementação consolidada em `709525b`. No seletor **Adicionar músicas**,
+o histórico do Ministrante mostra a última utilização por música, o último
+tom registrado para a versão a incluir e quantas músicas selecionadas têm
+histórico. A consulta é agregada e a inclusão mantém a precedência da H1b.
+
+Os três comportamentos foram validados no Galaxy A72 com o build
+`ead194d-dirty`. A suíte completa teve 925 testes aprovados e 2 ignorados,
+e `flutter analyze` passou.
 
 ### H3 — Tela Histórico
 
@@ -246,7 +251,7 @@ aprovados e 2 ignorados. `flutter analyze` passou. O schema permanece em 10.
 | Diagnóstico contextual da transposição | Desejável, não bloqueador | Frequência de cifras que impedem transpor |
 | Rework amplo do editor | Desejável, não bloqueador | Atritos observados no uso real |
 | C3: escolher versão ao incluir em Lista | Conveniência adiável | Custo real da troca depois da inclusão |
-| Histórico H1a–H4 | H1a, H1b e H1c entregues. Edição da Lista e tom durante swipe validados no A72 | H2 → H3 → H4 |
+| Histórico H1a–H4 | H1a até H2 entregues. Histórico no seletor validado no A72 | H3 → H4 |
 | Estatísticas adicionais | Adiáveis | Derivar das Listas quando houver volume real |
 | Otimizações gerais | Adiáveis | Perfil ou regressão perceptível no A72 |
 | Importação em lote | Adiável e separada da sincronização | Necessidade de fontes não curadas |

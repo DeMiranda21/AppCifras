@@ -13,7 +13,10 @@ resolução histórica de tom e inclusão em lote (`6799ed6`). A H1c foi
 consolidada em `1ebe1f7`. Ela integra data, Ministrante e
 tom por ocorrência na interface. A edição da Lista e o tom por item durante
 o swipe foram validados manualmente no Galaxy A72 com o build
-`6799ed6-dirty`. A H2 segue prevista no roadmap.
+`6799ed6-dirty`. A H2 (`709525b`) mostra a última utilização por música,
+o último tom por versão e o resumo da seleção em **Adicionar músicas**.
+Os três comportamentos foram validados no Galaxy A72 com o build
+`ead194d-dirty`. H3 e H4 seguem previstas no roadmap.
 
 ## Desenvolvimento
 

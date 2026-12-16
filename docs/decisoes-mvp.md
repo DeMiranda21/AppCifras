@@ -309,8 +309,8 @@ divergências de escopo; modelo-dominio.md define conceitos permanentes.
   Execução, distinção inicial entre Lista planejada e executada, marcação de
   execução ou confirmação música a música. A futura tela Histórico consultará
   dados derivados das Listas e não será fonte independente.
-- A evolução aprovada dará à Lista DataCulto e Ministrante opcionais, aplicados
-  à Lista inteira. Ministrante será cadastro local simples e selecionável, sem
+- A Lista tem DataCulto e Ministrante opcionais, aplicados à Lista inteira.
+  Ministrante é cadastro local simples e selecionável, sem
   texto livre por Lista, conta, autenticação, permissão ou sincronização. Não
   haverá ministrante por música, múltiplos ministrantes ou override por item.
 - DataCulto e Ministrante são opcionais. Toda Lista nova recebe `criadaEm`
@@ -320,8 +320,8 @@ divergências de escopo; modelo-dominio.md define conceitos permanentes.
 - Listas legadas mantêm DataCulto, Ministrante e `criadaEm` nulos e continuam
   válidas e utilizáveis. Seus itens mantêm tom histórico nulo. A migração não
   inventará nenhum desses valores nem usará preferência atual ou tom original
-  como fato histórico. A apresentação usará “Data não informada”, “Ministrante
-  não informado” e “Tom não registrado”, ou textos equivalentes.
+  como fato histórico. A H1c exibe “Data não informada” e “Ministrante não
+  informado” quando esses dados faltam.
 - Ministrante possui identidade estável própria, independente do nome. Pode ser
   renomeado sem romper referências. Se estiver associado a Listas históricas,
   não será excluído fisicamente: poderá ser arquivado ou inativado, ficando fora
@@ -330,11 +330,10 @@ divergências de escopo; modelo-dominio.md define conceitos permanentes.
   de vida da H1 usa arquivamento e restauração, sem exclusão física.
 - Nomes de Ministrantes não são únicos. Dois IDs podem possuir o mesmo nome e
   não haverá restrição `UNIQUE(nome)`. Ao cadastrar nome equivalente ao de um
-  Ministrante ativo, a futura interface alertará sobre possível duplicação e
-  exigirá confirmação explícita, mas permitirá concluir. A comparação do alerta
-  ignorará diferenças triviais de espaços e caixa e reutilizará a normalização
-  vigente quando apropriado.
-- ItemListaCulto registrará o tom da ocasião. Ao abrir pela Lista, esse tom é a
+  Ministrante ativo, a interface alerta sobre possível duplicação e permite
+  concluir mediante confirmação explícita. O alerta usa a normalização vigente
+  do projeto.
+- ItemListaCulto registra o tom da ocasião. Ao abrir pela Lista, esse tom é a
   fonte de verdade; alterá-lo nesse contexto atualiza somente o Item. O valor é
   snapshot histórico e não muda quando a preferência de último tom, a versão
   principal ou outra Lista for alterada. O Item referencia a versão
@@ -345,12 +344,18 @@ divergências de escopo; modelo-dominio.md define conceitos permanentes.
   último tom desse Ministrante na mesma Música e VersaoMusica; depois, último
   tom geral da VersaoMusica; por fim, tom original. Depois de salvo, o tom do
   Item não acompanha mudanças dessas preferências.
-- O último tom do Ministrante considera somente itens com tom não nulo e Listas
-  com DataCulto conhecida. Ordena por DataCulto decrescente e, em caso de
-  igualdade, exclusivamente por `criadaEm` decrescente. ID, UUID, `rowid`,
-  posição e outros identificadores não são critérios temporais. Lista sem
-  DataCulto não participa dessa determinação, ainda que possa ser ordenada com
-  outras Listas sem data por `criadaEm` para apresentação.
+- No seletor da H2, a última utilização do Ministrante é apresentada por
+  Música, considerando qualquer versão e também itens com tom nulo. O último
+  tom registrado é apresentado para a versão que será incluída e considera
+  somente itens com tom não nulo. Os dois dados podem vir de ocorrências
+  diferentes. Quando falta registro, o seletor informa a ausência de
+  histórico correspondente. A preferência global e o tom original continuam
+  disponíveis como fallback da inclusão, separados do histórico.
+- As duas consultas consideram Listas com DataCulto conhecida e ordenam por
+  DataCulto decrescente, usando exclusivamente `criadaEm` decrescente para
+  desempatar Listas com a mesma DataCulto. ID, UUID, `rowid` e posição ficam
+  fora dos critérios temporais. Listas sem DataCulto podem ser ordenadas
+  entre si por `criadaEm` para apresentação.
 - Alterar o Ministrante de uma Lista preserva os tons existentes; apenas novas
   músicas usam o novo Ministrante no fallback. Alterar o tom dentro da Lista
   atualiza somente o ItemListaCulto e não atualiza a preferência global da
@@ -359,13 +364,8 @@ divergências de escopo; modelo-dominio.md define conceitos permanentes.
 - Trocar a VersaoMusica de um ItemListaCulto preserva o tom já definido, sem
   recalcular nem consultar outro histórico. Se o tom era nulo, permanece nulo e
   o fallback temporário passa a considerar a nova versão.
-- Consultas históricas considerarão o Ministrante e permitirão recuperar, por
-  Música e VersaoMusica, última utilização, último tom e ocorrências anteriores.
-  Energia e tempo desde a última utilização apoiarão filtros de repertório;
+- A tela de Histórico poderá consultar ocorrências anteriores por Lista ou
+  Música e filtrar por Ministrante. Energia e tempo desde a última utilização
+  apoiarão filtros de repertório;
   nunca usada, mais de 30 dias e mais de 60 dias são evoluções previstas. Não
   está aprovado algoritmo automático de montagem ou sugestão de repertório.
-- A integração atual ainda é transitória: a visualização pela Lista não usa o
-  campo de tom do Item e continua lendo e gravando a preferência global da
-  VersaoMusica. H1b/H1c corrigirão essa lacuna sem transformar o comportamento
-  transitório em regra de produto. `criadaEm` também já está persistível, mas
-  ainda precisa ser preenchido automaticamente pelo caso de uso de criação.

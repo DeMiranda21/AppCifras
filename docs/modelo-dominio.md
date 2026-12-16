@@ -189,7 +189,7 @@ Itens são independentes: o domínio suporta ocorrências repetidas da mesma
 música. A interface pode aplicar restrições de conveniência sem alterar essa
 capacidade. Remover item ou Lista não remove Música.
 
-## Evolução aprovada — contexto de ministração e histórico
+## Contexto de ministração e histórico
 
 Uma Lista de Culto é criada para uma ministração e funciona como memória
 operacional desse repertório. Ao ser salva, passa a compor o histórico; não há
@@ -198,10 +198,9 @@ separada de Execução ou Histórico. Consultas históricas são projeções der
 das próprias Listas.
 
 ListaCulto possui DataCulto e um Ministrante associado, ambos opcionais e
-aplicáveis à Lista inteira no domínio e na persistência. A integração funcional
-desses campos ainda será concluída. A data ordena o histórico, identifica
-utilizações anteriores e permite consultas por período. `criadaEm` é metadado técnico
-imutável, preenchido automaticamente nas novas Listas com o instante de sua
+aplicáveis à Lista inteira e editáveis na interface. A data ordena o histórico,
+identifica utilizações anteriores e permite consultas por período. `criadaEm`
+é metadado técnico imutável, preenchido nas novas Listas com o instante de sua
 criação no aplicativo. Não substitui DataCulto nem representa a data do culto;
 serve somente para desempatar Listas com a mesma DataCulto e para ordenação
 técnica ou de apresentação entre Listas sem data. Ministrante é entidade local
@@ -240,12 +239,10 @@ tom era nulo, permanece nulo e nenhum histórico é consultado para preenchê-lo
 Trocar o Ministrante da Lista também preserva todos os tons já registrados;
 somente novas inclusões passam a usar o novo Ministrante no fallback.
 
-O campo `ItemListaCulto.tom` já existe no domínio e na persistência, mas ainda
-não participa da visualização. Transitoriamente, abrir pela Lista usa a mesma
-preferência global da VersaoMusica usada pela Biblioteca, e alterar o tom nesse
-fluxo ainda grava essa preferência global. Isso é lacuna de implementação a ser
-corrigida em H1b/H1c, não regra de domínio desejada. Da mesma forma, `criadaEm`
-já existe, porém o caso de uso atual de criação ainda não o preenche.
+Desde a H1c, a visualização pela Lista usa o tom registrado no item. Para
+um item com tom nulo, a visualização usa temporariamente a preferência global
+da versão, ou o tom original na ausência de preferência. Só uma alteração
+explícita nesse contexto grava um tom no item.
 
 ## Preferência de tom de execução
 
@@ -257,12 +254,21 @@ por esse Ministrante na mesma Música e VersaoMusica; na ausência, último tom
 geral da VersaoMusica; na ausência, tom original. Depois da inclusão, o tom do
 ItemListaCulto é independente dessas preferências.
 
-O último tom histórico considera somente itens com tom não nulo em Listas cuja
-DataCulto seja conhecida. A ordem é DataCulto decrescente e, apenas quando ela
-for igual, `criadaEm` decrescente. Nenhum ID, UUID, `rowid`, posição ou outro
-identificador funciona como critério temporal. Listas sem DataCulto continuam
-historicamente válidas e podem ser ordenadas entre si por `criadaEm` para
-apresentação, mas não participam da determinação da última utilização.
+## Última utilização e último tom registrado
+
+- **Última utilização da Música pelo Ministrante** é a DataCulto da ocorrência
+  mais recente da Música em suas Listas datadas, considerando todas as versões.
+  Um item com tom nulo também conta como ocorrência.
+- **Último tom registrado pelo Ministrante** é o tom não nulo da ocorrência
+  mais recente da mesma Música e VersaoMusica em suas Listas datadas. Se a
+  ocorrência mais recente tiver tom nulo, uma ocorrência anterior pode fornecer
+  o tom. Na ausência de registro, a consulta retorna ausência de tom histórico.
+
+As duas consultas ordenam por DataCulto decrescente e usam `criadaEm`
+decrescente apenas para desempatar Listas com a mesma DataCulto. ID, UUID,
+`rowid` e posição ficam fora dos critérios temporais. Listas sem DataCulto
+continuam válidas e podem ser ordenadas entre si por `criadaEm` na apresentação.
+Os resultados de última utilização e último tom podem vir de Listas diferentes.
 
 ## Limites atuais
 
