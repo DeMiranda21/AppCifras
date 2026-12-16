@@ -7,6 +7,7 @@ import 'package:appcifras/aplicacao/casos_de_uso/musicas.dart';
 import 'package:appcifras/aplicacao/casos_de_uso/versoes_musicas.dart';
 import 'package:appcifras/aplicacao/casos_de_uso/tom_execucao.dart';
 import 'package:appcifras/aplicacao/portas/consulta_detalhe_lista_culto.dart';
+import 'package:appcifras/aplicacao/portas/consulta_historico_seletor_lista.dart';
 import 'package:appcifras/aplicacao/portas/consulta_preferencias_tom_execucao.dart';
 import 'package:appcifras/aplicacao/portas/consulta_ultimos_tons_historicos.dart';
 import 'package:appcifras/aplicacao/portas/consulta_versoes_principais.dart';
@@ -532,6 +533,71 @@ void main() {
     expect(find.text('Esperança'), findsOneWidget);
   });
 
+  testWidgets(
+    'H2 mostra histórico e mantém inclusão e filtros com uma consulta',
+    (tester) async {
+      final id = IdMinistrante('ana');
+      final cenario = _Cenario()..criarLista('Culto', idMinistrante: id);
+      await cenario.ministrantes.salvar(
+        Ministrante(id: id, nome: 'Ana', arquivado: false),
+      );
+      final consulta = _ConsultaHistoricoSeletorFake();
+      await cenario.montar(tester, consultaHistorico: consulta);
+      await tester.tap(find.byKey(const ValueKey('lista-lista-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Adicionar músicas'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Histórico de Ana'), findsOneWidget);
+      expect(
+        find.textContaining('Última utilização: 03/10/2026'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Último tom desta versão: G'), findsOneWidget);
+      expect(
+        find.textContaining('Último tom desta versão: sem registro'),
+        findsWidgets,
+      );
+      await tester.enterText(find.byType(TextField), 'caminho');
+      await tester.pumpAndSettle();
+      expect(find.text('Esperança'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('abrir-filtros-seletor')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('seletor-energia-calma')));
+      await tester.tap(find.byKey(const ValueKey('seletor-tag-ceia')));
+      await tester.tap(find.widgetWithText(FilledButton, 'Aplicar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('selecionar-musica-1')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('1 de 1 selecionadas com histórico'),
+        findsOneWidget,
+      );
+      expect(consulta.chamadas, [id]);
+      expect(cenario.musicas.listagensCompletas, 0);
+      await tester.tap(find.text('Adicionar (1)'));
+      await tester.pumpAndSettle();
+      final itens = await cenario.listas.listarItens(IdListaCulto('lista-1'));
+      expect(itens.single.idMusica, IdMusica('musica-1'));
+      expect(itens.single.tom?.notaFundamental, const Nota(nome: NomeNota.c));
+    },
+  );
+
+  testWidgets('H2 sem Ministrante mantém o seletor sem consultar histórico', (
+    tester,
+  ) async {
+    final cenario = _Cenario()..criarLista('Culto');
+    final consulta = _ConsultaHistoricoSeletorFake();
+    await cenario.montar(tester, consultaHistorico: consulta);
+    await tester.tap(find.byKey(const ValueKey('lista-lista-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Adicionar músicas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ministrante não informado'), findsOneWidget);
+    expect(find.text('Caminho'), findsOneWidget);
+    expect(consulta.chamadas, isEmpty);
+  });
+
   testWidgets('seletor leve preserva filtros de Energia e Tags', (
     tester,
   ) async {
@@ -662,6 +728,26 @@ void main() {
   });
 }
 
+class _ConsultaHistoricoSeletorFake implements ConsultaHistoricoSeletorLista {
+  final chamadas = <IdMinistrante>[];
+
+  @override
+  Future<HistoricoSeletorLista> consultar(IdMinistrante idMinistrante) async {
+    chamadas.add(idMinistrante);
+    return HistoricoSeletorLista(
+      ultimasUtilizacoes: {
+        IdMusica('musica-1'): DataCulto(ano: 2026, mes: 10, dia: 3),
+      },
+      ultimosTons: {
+        IdVersaoMusica('musica-1'): const Tom(
+          notaFundamental: Nota(nome: NomeNota.g),
+          modo: ModoTom.maior,
+        ),
+      },
+    );
+  }
+}
+
 class _Cenario {
   _Cenario()
     : musicas = _RepositorioMusicasFake([
@@ -740,11 +826,13 @@ class _Cenario {
   Future<void> montar(
     WidgetTester tester, {
     NavigatorObserver? observador,
+    ConsultaHistoricoSeletorLista? consultaHistorico,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
         navigatorObservers: [?observador],
         home: TelaListasCulto(
+          consultaHistoricoSeletorLista: consultaHistorico,
           listarListasCulto: ListarListasCulto(listas),
           criarListaCulto: CriarListaCulto(
             listas,

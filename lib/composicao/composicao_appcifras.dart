@@ -14,6 +14,7 @@ import '../aplicacao/biblioteca/item_biblioteca.dart';
 import '../aplicacao/entrada/preparar_entrada_musica.dart';
 import '../aplicacao/portas/fonte_biblioteca_oficial.dart';
 import '../aplicacao/portas/consulta_detalhe_lista_culto.dart';
+import '../aplicacao/portas/consulta_historico_seletor_lista.dart';
 import '../aplicacao/portas/aplicador_grupo_sincronizacao.dart';
 import '../aplicacao/portas/gerador_id_item_lista_culto.dart';
 import '../aplicacao/portas/gerador_id_lista_culto.dart';
@@ -51,6 +52,7 @@ import '../infraestrutura/identidade/gerador_id_versao_musica_uuid.dart';
 import '../infraestrutura/http/fonte_biblioteca_oficial_http.dart';
 import '../infraestrutura/persistencia/banco_biblioteca.dart';
 import '../infraestrutura/persistencia/consulta_detalhe_lista_culto_local.dart';
+import '../infraestrutura/persistencia/consulta_historico_seletor_lista_local.dart';
 import '../infraestrutura/persistencia/consulta_ultimos_tons_historicos_local.dart';
 import '../infraestrutura/persistencia/repositorio_classificacao_musica_local.dart';
 import '../infraestrutura/persistencia/repositorio_listas_culto_local.dart';
@@ -189,6 +191,7 @@ class ComposicaoAppCifras {
        carregarDetalheListaCulto = CarregarDetalheListaCulto(
          consultaDetalheListaCulto,
        ),
+       consultaHistoricoSeletorLista = ConsultaHistoricoSeletorListaLocal(_banco),
        adicionarMusicasAListaCulto = AdicionarMusicasAListaCulto(
          repositorioListas: repositorioListasCulto,
          geradorId: geradorIdItemListaCulto,
@@ -290,6 +293,7 @@ class ComposicaoAppCifras {
   final ExcluirListaCulto excluirListaCulto;
   final ListarItensListaCulto listarItensListaCulto;
   final CarregarDetalheListaCulto carregarDetalheListaCulto;
+  final ConsultaHistoricoSeletorLista consultaHistoricoSeletorLista;
   final AdicionarMusicaAListaCulto adicionarMusicaAListaCulto;
   final AdicionarMusicasAListaCulto adicionarMusicasAListaCulto;
   final AtualizarTomItemListaCulto atualizarTomItemListaCulto;

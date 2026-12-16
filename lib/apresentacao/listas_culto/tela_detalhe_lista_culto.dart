@@ -5,6 +5,7 @@ import '../../aplicacao/diagnostico/medicao_desempenho_visualizacao.dart';
 import '../../aplicacao/casos_de_uso/editar_versao_musica.dart';
 import '../../aplicacao/casos_de_uso/classificacao_musica.dart';
 import '../../aplicacao/casos_de_uso/listas_culto.dart';
+import '../../aplicacao/portas/consulta_historico_seletor_lista.dart';
 import '../../aplicacao/casos_de_uso/musicas.dart';
 import '../../aplicacao/casos_de_uso/tom_execucao.dart';
 import '../../aplicacao/casos_de_uso/versoes_musicas.dart';
@@ -16,6 +17,9 @@ import '../../dominio/objetos_de_valor/tag_musica.dart';
 import '../../dominio/entidades/lista_culto.dart';
 import '../../dominio/entidades/versao_musica.dart';
 import '../../dominio/objetos_de_valor/id_musica.dart';
+import '../../dominio/objetos_de_valor/data_culto.dart';
+import '../../dominio/objetos_de_valor/id_ministrante.dart';
+import '../../dominio/objetos_de_valor/tom.dart';
 import '../musica/contexto_navegacao_lista_culto.dart';
 import '../musica/tela_visualizacao_musica.dart';
 
@@ -25,6 +29,7 @@ class TelaDetalheListaCulto extends StatefulWidget {
     required this.lista,
     required this.nomeMinistrante,
     required this.carregarDetalheListaCulto,
+    this.consultaHistoricoSeletorLista,
     required this.adicionarMusicasAListaCulto,
     required this.removerItemListaCulto,
     required this.trocarVersaoItemListaCulto,
@@ -47,6 +52,7 @@ class TelaDetalheListaCulto extends StatefulWidget {
   final ListaCulto lista;
   final String? nomeMinistrante;
   final CarregarDetalheListaCulto carregarDetalheListaCulto;
+  final ConsultaHistoricoSeletorLista? consultaHistoricoSeletorLista;
   final AdicionarMusicasAListaCulto adicionarMusicasAListaCulto;
   final RemoverItemListaCulto removerItemListaCulto;
   final TrocarVersaoItemListaCulto trocarVersaoItemListaCulto;
@@ -97,6 +103,9 @@ class _TelaDetalheListaCultoState extends State<TelaDetalheListaCulto> {
         builder: (context) => _TelaSelecionarMusicas(
           listarItensBiblioteca: widget.listarItensBiblioteca,
           listarClassificacoesMusicas: widget.listarClassificacoesMusicas,
+          consultaHistorico: widget.consultaHistoricoSeletorLista,
+          idMinistrante: widget.lista.idMinistrante,
+          nomeMinistrante: widget.nomeMinistrante,
           idsMusicasJaAdicionadas: {
             for (final item in itensAtuais) item.item.idMusica,
           },
@@ -310,56 +319,57 @@ class _TelaDetalheListaCultoState extends State<TelaDetalheListaCulto> {
           child: FutureBuilder<List<ItemDetalheListaCulto>>(
             future: _itens,
             builder: (context, resultado) {
-        if (resultado.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (resultado.hasError) {
-          return const Center(
-            child: Text('Não foi possível carregar a lista.'),
-          );
-        }
-        final itens = resultado.requireData;
-        if (itens.isEmpty) {
-          return _EstadoItensVazio(onAdicionar: _adicionarMusicas);
-        }
+              if (resultado.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (resultado.hasError) {
+                return const Center(
+                  child: Text('Não foi possível carregar a lista.'),
+                );
+              }
+              final itens = resultado.requireData;
+              if (itens.isEmpty) {
+                return _EstadoItensVazio(onAdicionar: _adicionarMusicas);
+              }
               return ReorderableListView.builder(
-          itemCount: itens.length,
-          onReorderItem: (antigo, novo) => _reordenar(itens, antigo, novo),
-          itemBuilder: (context, indice) {
-            final item = itens[indice];
-            return ListTile(
-              key: ValueKey('item-lista-${item.item.id.valor}'),
-              onTap: () => _abrirMusica(itens, indice),
-              title: Text(item.titulo),
-              subtitle: Text(
-                '${item.artista} · ${item.versao?.nome ?? 'Versão indisponível'}',
-              ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    tooltip: 'Trocar versão',
-                    onPressed: _removendo || _reordenando
-                        ? null
-                        : () => _trocarVersao(item),
-                    icon: const Icon(Icons.library_music_outlined),
-                  ),
-                  IconButton(
-                    tooltip: 'Remover da lista',
-                    onPressed: _removendo
-                        ? null
-                        : () => _confirmarRemocao(item),
-                    icon: const Icon(Icons.remove_circle_outline),
-                  ),
-                  ReorderableDragStartListener(
-                    index: indice,
-                    child: const Icon(Icons.drag_handle),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
+                itemCount: itens.length,
+                onReorderItem: (antigo, novo) =>
+                    _reordenar(itens, antigo, novo),
+                itemBuilder: (context, indice) {
+                  final item = itens[indice];
+                  return ListTile(
+                    key: ValueKey('item-lista-${item.item.id.valor}'),
+                    onTap: () => _abrirMusica(itens, indice),
+                    title: Text(item.titulo),
+                    subtitle: Text(
+                      '${item.artista} · ${item.versao?.nome ?? 'Versão indisponível'}',
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Trocar versão',
+                          onPressed: _removendo || _reordenando
+                              ? null
+                              : () => _trocarVersao(item),
+                          icon: const Icon(Icons.library_music_outlined),
+                        ),
+                        IconButton(
+                          tooltip: 'Remover da lista',
+                          onPressed: _removendo
+                              ? null
+                              : () => _confirmarRemocao(item),
+                          icon: const Icon(Icons.remove_circle_outline),
+                        ),
+                        ReorderableDragStartListener(
+                          index: indice,
+                          child: const Icon(Icons.drag_handle),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
             },
           ),
         ),
@@ -441,11 +451,17 @@ class _TelaSelecionarMusicas extends StatefulWidget {
     required this.listarItensBiblioteca,
     required this.listarClassificacoesMusicas,
     required this.idsMusicasJaAdicionadas,
+    required this.consultaHistorico,
+    required this.idMinistrante,
+    required this.nomeMinistrante,
   });
 
   final ListarItensBiblioteca listarItensBiblioteca;
   final ListarClassificacoesMusicas? listarClassificacoesMusicas;
   final Set<IdMusica> idsMusicasJaAdicionadas;
+  final ConsultaHistoricoSeletorLista? consultaHistorico;
+  final IdMinistrante? idMinistrante;
+  final String? nomeMinistrante;
 
   @override
   State<_TelaSelecionarMusicas> createState() => _TelaSelecionarMusicasState();
@@ -453,7 +469,7 @@ class _TelaSelecionarMusicas extends StatefulWidget {
 
 class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
   static const _pesquisaMusicas = ServicoPesquisaMusicas();
-  late Future<IndicePesquisaMusicas<ItemBiblioteca>> _indice;
+  late final Future<_DadosSeletorMusicas> _dados;
   final _pesquisa = TextEditingController();
   final _selecionadas = <IdMusica>[];
   EnergiaMusica? _energia;
@@ -462,7 +478,7 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
   @override
   void initState() {
     super.initState();
-    _indice = _carregarIndice();
+    _dados = _carregarDados();
     _pesquisa.addListener(_atualizarPesquisa);
   }
 
@@ -493,6 +509,33 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
       itens,
       classificacoes: classificacoes,
     );
+  }
+
+  Future<_DadosSeletorMusicas> _carregarDados() async {
+    final historico = _carregarHistorico();
+    final indice = await _carregarIndice();
+    return (indice: indice, historico: await historico);
+  }
+
+  Future<HistoricoSeletorLista?> _carregarHistorico() async {
+    final id = widget.idMinistrante;
+    if (id == null) return null;
+    try {
+      return await widget.consultaHistorico?.consultar(id);
+    } catch (_) {
+      // A consulta histórica é informativa. A inclusão continua disponível.
+      return null;
+    }
+  }
+
+  String _descricaoHistorico(
+    ItemBiblioteca musica,
+    HistoricoSeletorLista dados,
+  ) {
+    final data = dados.ultimasUtilizacoes[musica.idMusica];
+    final tom = dados.ultimosTons[musica.idVersaoPrincipal];
+    return 'Última utilização: ${data == null ? 'sem registro' : _formatarDataHistorico(data)}\n'
+        'Último tom desta versão: ${tom == null ? 'sem registro' : _formatarTomHistorico(tom)}';
   }
 
   Future<void> _abrirFiltros(
@@ -537,9 +580,7 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
                   children: [
                     for (final tag in indice.tagsDisponiveis)
                       FilterChip(
-                        key: ValueKey(
-                          'seletor-tag-${tag.chaveNormalizada}',
-                        ),
+                        key: ValueKey('seletor-tag-${tag.chaveNormalizada}'),
                         label: Text(tag.valor),
                         selected: tags.contains(tag),
                         onSelected: (selecionada) => atualizar(() {
@@ -582,8 +623,8 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
             icon: const Icon(Icons.add),
             label: Text('Adicionar (${_selecionadas.length})'),
           ),
-    body: FutureBuilder<IndicePesquisaMusicas<ItemBiblioteca>>(
-      future: _indice,
+    body: FutureBuilder<_DadosSeletorMusicas>(
+      future: _dados,
       builder: (context, resultado) {
         if (resultado.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
@@ -593,7 +634,17 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
             child: Text('Não foi possível carregar a Biblioteca.'),
           );
         }
-        final indicePesquisa = resultado.requireData;
+        final (indice: indicePesquisa, :historico) = resultado.requireData;
+        final contextoHistorico = widget.idMinistrante == null
+            ? 'Ministrante não informado'
+            : historico == null
+            ? 'Histórico indisponível'
+            : 'Histórico de ${widget.nomeMinistrante ?? 'ministrante selecionado'}';
+        final totalComHistorico = historico == null
+            ? 0
+            : _selecionadas
+                  .where(historico.ultimasUtilizacoes.containsKey)
+                  .length;
         final musicas = indicePesquisa.filtrar(
           ConsultaPesquisaMusicas(
             texto: _pesquisa.text,
@@ -632,6 +683,14 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
                 ],
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Text(
+                historico != null && _selecionadas.isNotEmpty
+                    ? '$contextoHistorico · $totalComHistorico de ${_selecionadas.length} selecionadas com histórico'
+                    : contextoHistorico,
+              ),
+            ),
             Expanded(
               child: musicas.isEmpty
                   ? const Center(child: Text('Nenhuma música encontrada.'))
@@ -641,26 +700,25 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
                         final musica = musicas[indice];
                         final jaAdicionada = widget.idsMusicasJaAdicionadas
                             .contains(musica.idMusica);
-                        final marcada = _selecionadas.contains(
-                          musica.idMusica,
-                        );
+                        final marcada = _selecionadas.contains(musica.idMusica);
                         return CheckboxListTile(
-                          key: ValueKey(
-                            'selecionar-${musica.idMusica.valor}',
-                          ),
+                          key: ValueKey('selecionar-${musica.idMusica.valor}'),
                           value: jaAdicionada || marcada,
                           onChanged: jaAdicionada
                               ? null
-                              : (valor) =>
-                                    _alterarSelecao(
-                                      musica.idMusica,
-                                      valor ?? false,
-                                    ),
+                              : (valor) => _alterarSelecao(
+                                  musica.idMusica,
+                                  valor ?? false,
+                                ),
                           title: Text(musica.titulo),
                           subtitle: Text(
-                            jaAdicionada
-                                ? '${musica.artista} · Já adicionada'
-                                : musica.artista,
+                            [
+                              jaAdicionada
+                                  ? '${musica.artista} · Já adicionada'
+                                  : musica.artista,
+                              if (historico != null)
+                                _descricaoHistorico(musica, historico),
+                            ].join('\n'),
                           ),
                         );
                       },
@@ -672,3 +730,16 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
     ),
   );
 }
+
+typedef _DadosSeletorMusicas = ({
+  IndicePesquisaMusicas<ItemBiblioteca> indice,
+  HistoricoSeletorLista? historico,
+});
+
+String _formatarDataHistorico(DataCulto data) =>
+    '${data.dia.toString().padLeft(2, '0')}/'
+    '${data.mes.toString().padLeft(2, '0')}/'
+    '${data.ano.toString().padLeft(4, '0')}';
+
+String _formatarTomHistorico(Tom tom) =>
+    '${tom.notaFundamental}${tom.modo == ModoTom.menor ? ' menor' : ''}';

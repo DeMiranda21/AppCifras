@@ -82,9 +82,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       salvarClassificacaoMusica: widget.composicao.salvarClassificacaoMusica,
       listarListasCulto: widget.composicao.listarListasCulto,
       criarListaCulto: widget.composicao.criarListaCulto,
-      atualizarContextoListaCulto: widget.composicao.atualizarContextoListaCulto,
+      atualizarContextoListaCulto:
+          widget.composicao.atualizarContextoListaCulto,
       excluirListaCulto: widget.composicao.excluirListaCulto,
       carregarDetalheListaCulto: widget.composicao.carregarDetalheListaCulto,
+      consultaHistoricoSeletorLista:
+          widget.composicao.consultaHistoricoSeletorLista,
       adicionarMusicasAListaCulto:
           widget.composicao.adicionarMusicasAListaCulto,
       removerItemListaCulto: widget.composicao.removerItemListaCulto,

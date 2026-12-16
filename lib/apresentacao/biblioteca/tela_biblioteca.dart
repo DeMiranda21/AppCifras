@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../aplicacao/casos_de_uso/classificacao_musica.dart';
 import '../../aplicacao/casos_de_uso/editar_versao_musica.dart';
 import '../../aplicacao/casos_de_uso/listas_culto.dart';
+import '../../aplicacao/portas/consulta_historico_seletor_lista.dart';
 import '../../aplicacao/casos_de_uso/ministrantes.dart';
 import '../../aplicacao/casos_de_uso/musicas.dart';
 import '../../aplicacao/casos_de_uso/salvar_rascunho_chordpro.dart';
@@ -49,6 +50,7 @@ class TelaBiblioteca extends StatefulWidget {
     this.atualizarContextoListaCulto,
     this.excluirListaCulto,
     this.carregarDetalheListaCulto,
+    this.consultaHistoricoSeletorLista,
     this.adicionarMusicasAListaCulto,
     this.removerItemListaCulto,
     this.trocarVersaoItemListaCulto,
@@ -86,6 +88,7 @@ class TelaBiblioteca extends StatefulWidget {
   final AtualizarContextoListaCulto? atualizarContextoListaCulto;
   final ExcluirListaCulto? excluirListaCulto;
   final CarregarDetalheListaCulto? carregarDetalheListaCulto;
+  final ConsultaHistoricoSeletorLista? consultaHistoricoSeletorLista;
   final AdicionarMusicasAListaCulto? adicionarMusicasAListaCulto;
   final RemoverItemListaCulto? removerItemListaCulto;
   final TrocarVersaoItemListaCulto? trocarVersaoItemListaCulto;
@@ -236,6 +239,7 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
           atualizarContextoListaCulto: atualizarContextoListaCulto,
           excluirListaCulto: excluirListaCulto,
           carregarDetalheListaCulto: carregarDetalheListaCulto,
+          consultaHistoricoSeletorLista: widget.consultaHistoricoSeletorLista,
           adicionarMusicasAListaCulto: adicionarMusicasAListaCulto,
           removerItemListaCulto: removerItemListaCulto,
           trocarVersaoItemListaCulto: trocarVersaoItemListaCulto,

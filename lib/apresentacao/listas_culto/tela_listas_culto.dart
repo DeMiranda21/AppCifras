@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../aplicacao/casos_de_uso/editar_versao_musica.dart';
 import '../../aplicacao/casos_de_uso/listas_culto.dart';
+import '../../aplicacao/portas/consulta_historico_seletor_lista.dart';
 import '../../aplicacao/casos_de_uso/ministrantes.dart';
 import '../../aplicacao/casos_de_uso/musicas.dart';
 import '../../aplicacao/casos_de_uso/tom_execucao.dart';
@@ -23,6 +24,7 @@ class TelaListasCulto extends StatefulWidget {
     required this.atualizarContextoListaCulto,
     required this.excluirListaCulto,
     required this.carregarDetalheListaCulto,
+    this.consultaHistoricoSeletorLista,
     required this.adicionarMusicasAListaCulto,
     required this.removerItemListaCulto,
     required this.trocarVersaoItemListaCulto,
@@ -52,6 +54,7 @@ class TelaListasCulto extends StatefulWidget {
   final AtualizarContextoListaCulto atualizarContextoListaCulto;
   final ExcluirListaCulto excluirListaCulto;
   final CarregarDetalheListaCulto carregarDetalheListaCulto;
+  final ConsultaHistoricoSeletorLista? consultaHistoricoSeletorLista;
   final AdicionarMusicasAListaCulto adicionarMusicasAListaCulto;
   final RemoverItemListaCulto removerItemListaCulto;
   final TrocarVersaoItemListaCulto trocarVersaoItemListaCulto;
@@ -215,6 +218,7 @@ class _TelaListasCultoState extends State<TelaListasCulto> {
           lista: lista,
           nomeMinistrante: nomeMinistrante,
           carregarDetalheListaCulto: widget.carregarDetalheListaCulto,
+          consultaHistoricoSeletorLista: widget.consultaHistoricoSeletorLista,
           adicionarMusicasAListaCulto: widget.adicionarMusicasAListaCulto,
           removerItemListaCulto: widget.removerItemListaCulto,
           trocarVersaoItemListaCulto: widget.trocarVersaoItemListaCulto,
