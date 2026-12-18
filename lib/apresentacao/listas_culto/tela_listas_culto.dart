@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../aplicacao/casos_de_uso/editar_versao_musica.dart';
 import '../../aplicacao/casos_de_uso/listas_culto.dart';
 import '../../aplicacao/portas/consulta_historico_seletor_lista.dart';
+import '../../aplicacao/portas/consulta_historico_cultos.dart';
 import '../../aplicacao/casos_de_uso/ministrantes.dart';
 import '../../aplicacao/casos_de_uso/musicas.dart';
 import '../../aplicacao/casos_de_uso/tom_execucao.dart';
@@ -15,6 +16,7 @@ import '../../dominio/objetos_de_valor/data_culto.dart';
 import '../../dominio/objetos_de_valor/id_ministrante.dart';
 import '../../aplicacao/pesquisa/normalizacao_pesquisa.dart';
 import '../listas_culto/tela_detalhe_lista_culto.dart';
+import '../historico/tela_historico.dart';
 
 class TelaListasCulto extends StatefulWidget {
   const TelaListasCulto({
@@ -25,6 +27,7 @@ class TelaListasCulto extends StatefulWidget {
     required this.excluirListaCulto,
     required this.carregarDetalheListaCulto,
     this.consultaHistoricoSeletorLista,
+    this.consultaHistoricoCultos,
     required this.adicionarMusicasAListaCulto,
     required this.removerItemListaCulto,
     required this.trocarVersaoItemListaCulto,
@@ -55,6 +58,7 @@ class TelaListasCulto extends StatefulWidget {
   final ExcluirListaCulto excluirListaCulto;
   final CarregarDetalheListaCulto carregarDetalheListaCulto;
   final ConsultaHistoricoSeletorLista? consultaHistoricoSeletorLista;
+  final ConsultaHistoricoCultos? consultaHistoricoCultos;
   final AdicionarMusicasAListaCulto adicionarMusicasAListaCulto;
   final RemoverItemListaCulto removerItemListaCulto;
   final TrocarVersaoItemListaCulto trocarVersaoItemListaCulto;
@@ -247,6 +251,14 @@ class _TelaListasCultoState extends State<TelaListasCulto> {
     appBar: AppBar(
       title: const Text('Listas de culto'),
       actions: [
+        if (widget.consultaHistoricoCultos case final consulta?)
+          IconButton(
+            tooltip: 'Histórico',
+            icon: const Icon(Icons.history),
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => TelaHistorico(consulta: consulta)),
+            ),
+          ),
         IconButton(
           key: const ValueKey('gerenciar-ministrantes'),
           tooltip: 'Gerenciar ministrantes',

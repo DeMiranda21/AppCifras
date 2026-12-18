@@ -4,6 +4,7 @@ import '../../aplicacao/casos_de_uso/classificacao_musica.dart';
 import '../../aplicacao/casos_de_uso/editar_versao_musica.dart';
 import '../../aplicacao/casos_de_uso/listas_culto.dart';
 import '../../aplicacao/portas/consulta_historico_seletor_lista.dart';
+import '../../aplicacao/portas/consulta_historico_cultos.dart';
 import '../../aplicacao/casos_de_uso/ministrantes.dart';
 import '../../aplicacao/casos_de_uso/musicas.dart';
 import '../../aplicacao/casos_de_uso/salvar_rascunho_chordpro.dart';
@@ -51,6 +52,7 @@ class TelaBiblioteca extends StatefulWidget {
     this.excluirListaCulto,
     this.carregarDetalheListaCulto,
     this.consultaHistoricoSeletorLista,
+    this.consultaHistoricoCultos,
     this.adicionarMusicasAListaCulto,
     this.removerItemListaCulto,
     this.trocarVersaoItemListaCulto,
@@ -89,6 +91,7 @@ class TelaBiblioteca extends StatefulWidget {
   final ExcluirListaCulto? excluirListaCulto;
   final CarregarDetalheListaCulto? carregarDetalheListaCulto;
   final ConsultaHistoricoSeletorLista? consultaHistoricoSeletorLista;
+  final ConsultaHistoricoCultos? consultaHistoricoCultos;
   final AdicionarMusicasAListaCulto? adicionarMusicasAListaCulto;
   final RemoverItemListaCulto? removerItemListaCulto;
   final TrocarVersaoItemListaCulto? trocarVersaoItemListaCulto;
@@ -240,6 +243,7 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
           excluirListaCulto: excluirListaCulto,
           carregarDetalheListaCulto: carregarDetalheListaCulto,
           consultaHistoricoSeletorLista: widget.consultaHistoricoSeletorLista,
+          consultaHistoricoCultos: widget.consultaHistoricoCultos,
           adicionarMusicasAListaCulto: adicionarMusicasAListaCulto,
           removerItemListaCulto: removerItemListaCulto,
           trocarVersaoItemListaCulto: trocarVersaoItemListaCulto,

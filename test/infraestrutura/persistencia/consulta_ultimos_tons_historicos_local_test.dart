@@ -1,4 +1,5 @@
 import 'package:appcifras/dominio/entidades/item_lista_culto.dart';
+import 'package:appcifras/aplicacao/portas/consulta_historico_cultos.dart';
 import 'package:appcifras/dominio/entidades/lista_culto.dart';
 import 'package:appcifras/dominio/entidades/ministrante.dart';
 import 'package:appcifras/dominio/objetos_de_valor/data_culto.dart';
@@ -10,12 +11,15 @@ import 'package:appcifras/dominio/objetos_de_valor/id_versao_musica.dart';
 import 'package:appcifras/dominio/objetos_de_valor/nota.dart';
 import 'package:appcifras/dominio/objetos_de_valor/tom.dart';
 import 'package:appcifras/infraestrutura/persistencia/banco_biblioteca.dart';
+import 'package:appcifras/infraestrutura/persistencia/consulta_historico_cultos_local.dart';
+import 'package:appcifras/apresentacao/historico/tela_historico.dart';
 import 'package:appcifras/infraestrutura/persistencia/consulta_historico_seletor_lista_local.dart';
 import 'package:appcifras/infraestrutura/persistencia/consulta_ultimos_tons_historicos_local.dart';
 import 'package:appcifras/infraestrutura/persistencia/repositorio_listas_culto_local.dart';
 import 'package:appcifras/infraestrutura/persistencia/repositorio_ministrantes_local.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
 
 const _tomC = Tom(
   notaFundamental: Nota(nome: NomeNota.c),
@@ -104,6 +108,80 @@ void main() {
       ),
     );
   }
+
+  testWidgets('H3 consulta cultos e músicas com os dados históricos locais', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await banco.inserirVersaoMusica(
+        id: 'alternativa-h3',
+        idMusica: 'm1',
+        nome: 'Acústica',
+        arquivo: 'alternativa-h3.cho',
+        principal: false,
+        arquivada: false,
+      );
+      await salvarOcorrencia(
+        id: 'Culto datado',
+        ministrante: 'a',
+        data: DataCulto(ano: 2026, mes: 10, dia: 3),
+        criadaEm: DateTime.utc(2026, 9, 1),
+        idMusica: 'm1',
+        tom: _tomC,
+      );
+      await salvarOcorrencia(
+        id: 'Culto alternativo',
+        ministrante: 'a',
+        data: DataCulto(ano: 2026, mes: 10, dia: 4),
+        criadaEm: null,
+        idMusica: 'm1',
+        idVersao: 'alternativa-h3',
+        tom: null,
+      );
+      await salvarOcorrencia(
+        id: 'Culto sem data',
+        ministrante: 'b',
+        data: null,
+        criadaEm: null,
+        idMusica: 'm2',
+        tom: null,
+      );
+    });
+    final dados = await tester.runAsync(
+      ConsultaHistoricoCultosLocal(banco).consultar,
+    );
+    final consulta = _ConsultaCultosMemoria(dados!);
+    expect(dados.map((culto) => culto.lista.nome), [
+      'Culto alternativo',
+      'Culto datado',
+      'Culto sem data',
+    ]);
+    await tester.pumpWidget(
+      MaterialApp(home: TelaHistorico(consulta: consulta)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Data não informada'), findsOneWidget);
+    await tester.tap(find.text('Culto alternativo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Acústica · Tom não registrado'), findsOneWidget);
+    await tester.tap(find.text('Músicas'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButton<IdMinistrante>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ministrante A').last);
+    await tester.pumpAndSettle();
+    expect(find.text('m2'), findsNothing);
+    await tester.enterText(find.byType(TextFormField), 'M1');
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Última utilização: 04/10/2026'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('m1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Último tom — Principal · Tom: C'), findsOneWidget);
+    expect(consulta.chamadas, 1);
+  });
 
   test('retorna último tom por versão usando Data e criadaEm', () async {
     await salvarOcorrencia(
@@ -241,4 +319,17 @@ void main() {
       expect(vazio.ultimosTons, isEmpty);
     },
   );
+}
+
+class _ConsultaCultosMemoria implements ConsultaHistoricoCultos {
+  _ConsultaCultosMemoria(this.cultos);
+
+  final List<CultoNoHistorico> cultos;
+  int chamadas = 0;
+
+  @override
+  Future<List<CultoNoHistorico>> consultar() async {
+    chamadas++;
+    return cultos;
+  }
 }

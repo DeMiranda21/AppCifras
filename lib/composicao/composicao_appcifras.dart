@@ -15,6 +15,7 @@ import '../aplicacao/entrada/preparar_entrada_musica.dart';
 import '../aplicacao/portas/fonte_biblioteca_oficial.dart';
 import '../aplicacao/portas/consulta_detalhe_lista_culto.dart';
 import '../aplicacao/portas/consulta_historico_seletor_lista.dart';
+import '../aplicacao/portas/consulta_historico_cultos.dart';
 import '../aplicacao/portas/aplicador_grupo_sincronizacao.dart';
 import '../aplicacao/portas/gerador_id_item_lista_culto.dart';
 import '../aplicacao/portas/gerador_id_lista_culto.dart';
@@ -53,6 +54,7 @@ import '../infraestrutura/http/fonte_biblioteca_oficial_http.dart';
 import '../infraestrutura/persistencia/banco_biblioteca.dart';
 import '../infraestrutura/persistencia/consulta_detalhe_lista_culto_local.dart';
 import '../infraestrutura/persistencia/consulta_historico_seletor_lista_local.dart';
+import '../infraestrutura/persistencia/consulta_historico_cultos_local.dart';
 import '../infraestrutura/persistencia/consulta_ultimos_tons_historicos_local.dart';
 import '../infraestrutura/persistencia/repositorio_classificacao_musica_local.dart';
 import '../infraestrutura/persistencia/repositorio_listas_culto_local.dart';
@@ -192,6 +194,7 @@ class ComposicaoAppCifras {
          consultaDetalheListaCulto,
        ),
        consultaHistoricoSeletorLista = ConsultaHistoricoSeletorListaLocal(_banco),
+       consultaHistoricoCultos = ConsultaHistoricoCultosLocal(_banco),
        adicionarMusicasAListaCulto = AdicionarMusicasAListaCulto(
          repositorioListas: repositorioListasCulto,
          geradorId: geradorIdItemListaCulto,
@@ -294,6 +297,7 @@ class ComposicaoAppCifras {
   final ListarItensListaCulto listarItensListaCulto;
   final CarregarDetalheListaCulto carregarDetalheListaCulto;
   final ConsultaHistoricoSeletorLista consultaHistoricoSeletorLista;
+  final ConsultaHistoricoCultos consultaHistoricoCultos;
   final AdicionarMusicaAListaCulto adicionarMusicaAListaCulto;
   final AdicionarMusicasAListaCulto adicionarMusicasAListaCulto;
   final AtualizarTomItemListaCulto atualizarTomItemListaCulto;
