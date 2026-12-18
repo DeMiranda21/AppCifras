@@ -16,7 +16,11 @@ o swipe foram validados manualmente no Galaxy A72 com o build
 `6799ed6-dirty`. A H2 (`709525b`) mostra a última utilização por música,
 o último tom por versão e o resumo da seleção em **Adicionar músicas**.
 Os três comportamentos foram validados no Galaxy A72 com o build
-`ead194d-dirty`. H3 e H4 seguem previstas no roadmap.
+`ead194d-dirty`.
+
+A H3 (`86aeb82`) acrescenta o **Histórico** em **Listas de Culto**. As
+consultas por culto e por música e o filtro por Ministrante foram validados
+no Galaxy A72 com o build `7bd3705-dirty`. A H4 é a próxima etapa do roadmap.
 
 ## Desenvolvimento
 

@@ -224,11 +224,23 @@ usada há mais de 30 dias e não usada há mais de 60 dias. Outros intervalos
 dependem do uso real; não há algoritmo automático aprovado para montar ou
 sugerir repertórios.
 
-Uma futura tela Histórico consultará dados derivados das Listas em dois modos:
+### H3 — consulta ao histórico
+
+A H3 disponibiliza a tela **Histórico** pelo botão na tela de Listas de Culto.
+O filtro por Ministrante vale para os dois modos de consulta:
 
 - por cultos/Listas, exibindo data, Ministrante, músicas, versões e tons;
-- por músicas, com pesquisa, seleção de Ministrante, última utilização, último
-  tom e ocorrências anteriores.
+- por músicas, com pesquisa por título ou artista, última utilização, último
+  tom por versão e ocorrências anteriores.
+
+Listas sem data e itens sem tom aparecem nas ocorrências com os campos
+identificados como ausentes. Listas sem data não definem a última utilização
+nem o último tom. Na visão de músicas, sem um filtro selecionado, o resumo
+considera todas as Listas exibidas. O histórico consulta metadados locais
+das Listas, músicas e versões.
+
+As consultas por culto e por música e o filtro por Ministrante foram
+validados no Galaxy A72 com o build `7bd3705-dirty`.
 
 A intenção atual é que a futura tela inicial funcione como menu principal com
 Biblioteca, Listas e Histórico. A posição definitiva e os detalhes visuais não

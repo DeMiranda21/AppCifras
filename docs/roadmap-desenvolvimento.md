@@ -213,12 +213,16 @@ Os três comportamentos foram validados no Galaxy A72 com o build
 `ead194d-dirty`. A suíte completa teve 925 testes aprovados e 2 ignorados,
 e `flutter analyze` passou.
 
-### H3 — Tela Histórico
+### H3 — Tela Histórico, entregue
 
-- consultar por cultos/Listas;
-- consultar por músicas;
-- filtrar por Ministrante;
-- apresentar datas, versões e tons anteriores.
+Implementação consolidada em `86aeb82`. A tela **Histórico**, acessível
+por **Listas de Culto**, mostra ocorrências por culto ou por música, com
+datas, versões e tons. O filtro por Ministrante vale para as duas visões.
+
+As duas visões e o filtro foram validados no Galaxy A72 com o build
+`7bd3705-dirty`. A suíte completa registrou 926 testes aprovados e 2
+ignorados. Após ajustes de estilo, os 4 testes focados e `flutter analyze`
+passaram novamente.
 
 ### H4 — Apoio à escolha de repertório
 
@@ -251,7 +255,7 @@ e `flutter analyze` passou.
 | Diagnóstico contextual da transposição | Desejável, não bloqueador | Frequência de cifras que impedem transpor |
 | Rework amplo do editor | Desejável, não bloqueador | Atritos observados no uso real |
 | C3: escolher versão ao incluir em Lista | Conveniência adiável | Custo real da troca depois da inclusão |
-| Histórico H1a–H4 | H1a até H2 entregues. Histórico no seletor validado no A72 | H3 → H4 |
+| Histórico H1a–H4 | H1a até H3 entregues. Seletor e tela de Histórico validados no A72 | H4 |
 | Estatísticas adicionais | Adiáveis | Derivar das Listas quando houver volume real |
 | Otimizações gerais | Adiáveis | Perfil ou regressão perceptível no A72 |
 | Importação em lote | Adiável e separada da sincronização | Necessidade de fontes não curadas |
