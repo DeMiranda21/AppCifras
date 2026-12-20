@@ -224,13 +224,24 @@ As duas visões e o filtro foram validados no Galaxy A72 com o build
 ignorados. Após ajustes de estilo, os 4 testes focados e `flutter analyze`
 passaram novamente.
 
-### H4 — Apoio à escolha de repertório
+### Ajuste da H3 — Histórico por música, entregue
 
-- combinar Energia, Ministrante e tempo desde a última utilização;
-- filtrar músicas nunca usadas, não usadas há mais de 30 dias ou há mais de
-  60 dias;
-- acrescentar outros apoios somente quando o uso real justificar, sem algoritmo
-  automático de montagem de repertório aprovado.
+O Histórico tem uma única visão por música, com resultados com uso datado no
+filtro, último tom por versão e ocorrências. Continua acessível em **Listas de
+Culto** e ganhou o atalho **Histórico da música** na cifra aberta pela Biblioteca.
+Cada ocorrência permite abrir a Lista de origem ou ir direto à cifra na versão
+e no tom daquele item.
+
+No Galaxy A72 foram validados o atalho da cifra, o filtro por Ministrante, os
+tons distintos nas ocorrências e os atalhos da ocorrência para a Lista e a cifra.
+
+### H4 — Apoio à escolha de repertório em Adicionar músicas, entregue
+
+O seletor combina busca, Energia, Tags e tempo desde a última utilização no
+contexto do Ministrante da Lista em montagem. O seletor e a resolução do tom
+inicial compartilham o recorte das outras Listas do Ministrante até a data de
+referência do destino. Os filtros foram validados no Galaxy A72 junto com o
+ajuste da H3. A auditoria completa do app é a próxima etapa do roadmap.
 
 ## Depois da base histórica e do uso real
 
@@ -255,7 +266,7 @@ passaram novamente.
 | Diagnóstico contextual da transposição | Desejável, não bloqueador | Frequência de cifras que impedem transpor |
 | Rework amplo do editor | Desejável, não bloqueador | Atritos observados no uso real |
 | C3: escolher versão ao incluir em Lista | Conveniência adiável | Custo real da troca depois da inclusão |
-| Histórico H1a–H4 | H1a até H3 entregues. Seletor e tela de Histórico validados no A72 | H4 |
+| Histórico H1a–H4 | Entregue. Seletor, Histórico e atalhos das ocorrências validados no A72 | Auditoria completa do app |
 | Estatísticas adicionais | Adiáveis | Derivar das Listas quando houver volume real |
 | Otimizações gerais | Adiáveis | Perfil ou regressão perceptível no A72 |
 | Importação em lote | Adiável e separada da sincronização | Necessidade de fontes não curadas |
@@ -297,6 +308,6 @@ transições.
     S1–S5 → manifesto + publicador → hospedagem e cliente HTTPS
     Cliente HTTPS + aplicação incremental → nova UX → validação A72 → remoção SAF
     Uso real do editor → recorte do rework e diagnóstico da transposição
-    Versões/arranjos entregues → H1a-fechamento → H1b → H1c → H2 → H3 → H4 → preparação final de release
+    Versões/arranjos entregues → H1a-fechamento → H1b → H1c → H2 → H3 → ajuste da H3 → H4 → auditoria → preparação final de release
     Contexto da Lista → consultas e estatísticas derivadas
     Biblioteca Oficial validada → backup e fontes remotas futuras

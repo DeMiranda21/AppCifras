@@ -217,34 +217,92 @@ o seletor informa essa ausência e mantém a inclusão disponível.
 A última utilização, o último tom por versão e o resumo foram validados
 no Galaxy A72 com o build `ead194d-dirty`.
 
-### Evoluções de histórico
-
-Filtros previstos incluem Ministrante, Energia, nunca usada, não
-usada há mais de 30 dias e não usada há mais de 60 dias. Outros intervalos
-dependem do uso real; não há algoritmo automático aprovado para montar ou
-sugerir repertórios.
-
 ### H3 — consulta ao histórico
 
-A H3 disponibiliza a tela **Histórico** pelo botão na tela de Listas de Culto.
-O filtro por Ministrante vale para os dois modos de consulta:
+O ajuste da H3 deixa **Histórico** com uma única visão, dedicada à consulta
+por música. O repertório completo de um culto é consultado no detalhe de sua
+Lista de Culto. Nesta entrega, o botão **Histórico** continua na tela de Listas
+de Culto. Na cifra aberta pela Biblioteca, **Histórico da música** abre
+diretamente as ocorrências dessa música, considerando todas as versões.
 
-- por cultos/Listas, exibindo data, Ministrante, músicas, versões e tons;
-- por músicas, com pesquisa por título ou artista, última utilização, último
-  tom por versão e ocorrências anteriores.
+- A tela abre com o campo **Buscar por música ou artista** e o filtro
+  **Ministrante**, inicialmente em **Todos os ministrantes**. Busca e filtro se
+  combinam. As opções individuais correspondem a Ministrantes com ocorrências,
+  inclusive arquivados, e o filtro usa a identidade do cadastro. **Todos os
+  ministrantes** também inclui ocorrências sem Ministrante informado.
+- A lista inicial contém as músicas com pelo menos uma ocorrência datada
+  no filtro de Ministrante selecionado, em ordem
+  alfabética por título. A busca usa título ou artista, sem distinção de caixa
+  ou acentos. Cada resultado mostra título, artista e data da última utilização
+  no recorte. Tocar em uma música expande o resultado.
+- O resultado expandido começa com **Último tom por versão**. Para cada versão
+  presente no recorte, mostra o nome da versão, o tom em destaque e a data da
+  ocorrência que forneceu esse tom. Em **Todos os ministrantes**, mostra também
+  o Ministrante daquela ocorrência. O resumo usa a ocorrência mais recente
+  com data e tom registrado da mesma versão. Uma versão sem ocorrência elegível
+  mostra **Sem tom registrado em culto com data**. A última utilização da música
+  pode vir de outra ocorrência e considera qualquer versão, mesmo sem tom.
+- A seguir, **Ocorrências** lista cada uso da música, com data, Ministrante,
+  versão, tom e nome da Lista. Tons diferentes da mesma versão e do mesmo
+  Ministrante permanecem nas respectivas ocorrências.
+  Toque no nome da Lista para abrir seu detalhe ou no botão **Abrir cifra**
+  para ir direto à versão e ao tom daquele item.
+  As ocorrências são ordenadas por data do culto decrescente, com `criadaEm`
+  como desempate. As Listas sem data
+  aparecem no fim para músicas que também têm uso datado no filtro. Os campos vazios
+  aparecem como **Data não informada**, **Ministrante não informado** ou **Tom
+  não registrado**. Um tom registrado em Lista sem data aparece na ocorrência,
+  mas fica fora do resumo. A consulta usa metadados locais das Listas, músicas e
+  versões e funciona offline.
+- Quando o histórico está vazio, a tela informa que ainda não há ocorrências.
+  Se a busca ou o filtro não retornar resultados, informa que nenhuma música
+  corresponde aos critérios e mantém os controles acessíveis.
 
-Listas sem data e itens sem tom aparecem nas ocorrências com os campos
-identificados como ausentes. Listas sem data não definem a última utilização
-nem o último tom. Na visão de músicas, sem um filtro selecionado, o resumo
-considera todas as Listas exibidas. O histórico consulta metadados locais
-das Listas, músicas e versões.
+### H4 — apoio à escolha de repertório em Adicionar músicas
 
-As consultas por culto e por música e o filtro por Ministrante foram
-validados no Galaxy A72 com o build `7bd3705-dirty`.
+O usuário prepara a Lista no seletor **Adicionar músicas**. A tela identifica
+o contexto como **Histórico de [Ministrante]**, usando o Ministrante da Lista.
+A busca e os filtros de Energia, Tags e tempo se combinam. Alterar a busca ou
+um filtro preserva as músicas já marcadas e seu total em **Adicionar (N)**.
+O resumo da H2 conta, entre as selecionadas, as músicas com utilização datada
+no recorte.
 
-A intenção atual é que a futura tela inicial funcione como menu principal com
-Biblioteca, Listas e Histórico. A posição definitiva e os detalhes visuais não
-estão aprovados.
+O filtro de tempo permite uma opção por vez e começa em **Qualquer data**.
+
+- **Qualquer data** inclui músicas com e sem ocorrência no recorte.
+- **Ainda não usada por [Ministrante]** inclui músicas sem ocorrência no
+  recorte. Uma ocorrência em outra Lista sem data do mesmo Ministrante
+  também impede que a música apareça nessa opção.
+- **Há mais de 30 dias** e **Há mais de 60 dias** exigem uma última utilização
+  datada e com idade estritamente maior que o limite em dias de calendário.
+
+O recorte usa outras Listas do mesmo Ministrante até a data da Lista em
+montagem, inclusive. Quando a Lista em montagem está sem data, usa o dia
+local atual. A data da última utilização considera qualquer versão, inclusive
+itens sem tom. O último tom vem da ocorrência datada mais recente com tom
+registrado para a versão que será incluída. Os dados podem vir de ocorrências
+diferentes. A inclusão em lote usa esse mesmo recorte para definir o tom
+inicial. Na ausência de tom histórico elegível, usa a preferência local da
+versão e, depois, o tom original.
+
+Cada resultado mostra título, artista, data do último uso e último tom da
+versão a incluir, identificada pelo nome. Se faltar uma utilização datada,
+mostra **Sem uso datado**. Se faltar um tom elegível para a versão, mostra
+**Sem tom registrado para [versão]**. As ocorrências completas e os tons de
+outras versões são consultados em **Histórico**.
+
+Sem Ministrante, a tela oferece busca, Energia, Tags e inclusão e informa
+**Defina um Ministrante na Lista para filtrar por último uso** junto ao filtro
+de tempo indisponível. Se a consulta histórica falhar, a tela informa a
+indisponibilidade e mantém busca, Energia, Tags e inclusão disponíveis.
+
+Por exemplo, ao preparar a Lista de Ana para 20/12, **Calma** e **Há mais de
+30 dias** incluem uma música calma que ela usou pela última vez em 05/11. Se
+esse uso foi da versão Acústica e o último tom registrado da versão Principal
+foi G numa ocorrência anterior, o resultado mostra **Último uso · 05/11** e
+**Último tom da versão Principal · G**. Se a Principal for a versão incluída,
+G será o tom inicial. Uma música calma que Ana usou pela última vez em 20/11
+fica fora desse filtro, pois completou exatamente 30 dias.
 
 Sincronização e importação são fluxos distintos. Importação genérica e em lote
 permanece uma evolução própria. Colaboração e múltiplas bibliotecas não fazem

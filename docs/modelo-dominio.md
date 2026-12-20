@@ -249,9 +249,11 @@ explícita nesse contexto grava um tom no item.
 O último tom é preferência local associada a IdVersaoMusica, separada de Música
 e ChordPro. Não é histórico, tom original nem tom da Lista. Fora de uma Lista,
 a leitura usa essa preferência. Ao adicionar uma música a uma Lista com
-Ministrante definido, o tom inicial segue esta precedência: último tom usado
-por esse Ministrante na mesma Música e VersaoMusica; na ausência, último tom
-geral da VersaoMusica; na ausência, tom original. Depois da inclusão, o tom do
+Ministrante definido, o tom inicial usa o último tom registrado por esse
+Ministrante na mesma Música e VersaoMusica, dentro do recorte da Lista de
+destino. Na ausência de tom histórico elegível, usa a preferência local da
+VersaoMusica e, na ausência desta, o tom original. Sem Ministrante definido,
+a resolução começa pela preferência local. Depois da inclusão, o tom do
 ItemListaCulto é independente dessas preferências.
 
 ## Última utilização e último tom registrado
@@ -269,6 +271,23 @@ decrescente apenas para desempatar Listas com a mesma DataCulto. ID, UUID,
 `rowid` e posição ficam fora dos critérios temporais. Listas sem DataCulto
 continuam válidas e podem ser ordenadas entre si por `criadaEm` na apresentação.
 Os resultados de última utilização e último tom podem vir de Listas diferentes.
+
+### Recorte histórico na montagem de uma Lista
+
+A H4 aplica o mesmo recorte à última utilização e ao último tom exibidos ao
+adicionar músicas e à resolução do tom inicial dos novos itens. O recorte usa
+o IdMinistrante da Lista de destino e exclui a própria Lista. A data de
+referência é a DataCulto da Lista de destino ou, se ausente, o dia local atual.
+Entram no cálculo as ocorrências nas demais Listas do Ministrante com DataCulto
+até a data de referência, inclusive. A H3 consulta as ocorrências salvas
+conforme seu próprio filtro por Ministrante.
+
+Para classificar uma Música como ainda não usada pelo Ministrante, considera-se
+a ausência de ocorrência no recorte. Uma ocorrência em outra Lista sem data
+do mesmo Ministrante impede essa classificação, embora fique fora do cálculo
+da última utilização, da idade do último uso e do último tom. A idade é a
+diferença em dias de calendário entre a data de referência e a última
+utilização datada. Os limites de 30 e 60 dias são estritos.
 
 ## Limites atuais
 

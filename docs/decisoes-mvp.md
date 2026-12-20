@@ -344,6 +344,11 @@ divergências de escopo; modelo-dominio.md define conceitos permanentes.
   último tom desse Ministrante na mesma Música e VersaoMusica; depois, último
   tom geral da VersaoMusica; por fim, tom original. Depois de salvo, o tom do
   Item não acompanha mudanças dessas preferências.
+- Na H4, a consulta do seletor e a resolução do tom inicial compartilham o
+  recorte da Lista de destino. Consideram outras Listas do mesmo Ministrante
+  datadas até a DataCulto do destino, inclusive, ou até o dia local atual se
+  o destino estiver sem data. Sem Ministrante, a resolução começa pela
+  preferência local da versão.
 - No seletor da H2, a última utilização do Ministrante é apresentada por
   Música, considerando qualquer versão e também itens com tom nulo. O último
   tom registrado é apresentado para a versão que será incluída e considera
@@ -364,8 +369,15 @@ divergências de escopo; modelo-dominio.md define conceitos permanentes.
 - Trocar a VersaoMusica de um ItemListaCulto preserva o tom já definido, sem
   recalcular nem consultar outro histórico. Se o tom era nulo, permanece nulo e
   o fallback temporário passa a considerar a nova versão.
-- A tela de Histórico poderá consultar ocorrências anteriores por Lista ou
-  Música e filtrar por Ministrante. Energia e tempo desde a última utilização
-  apoiarão filtros de repertório;
-  nunca usada, mais de 30 dias e mais de 60 dias são evoluções previstas. Não
-  está aprovado algoritmo automático de montagem ou sugestão de repertório.
+- A tela Histórico consulta ocorrências por Música e permite filtrar por
+  Ministrante. Sua informação principal é o último tom registrado por versão
+  no recorte selecionado. O repertório de um culto é consultado no detalhe da
+  Lista de Culto.
+- Na H4, em Adicionar músicas, busca, Energia, Tags e tempo desde a última
+  utilização se combinam. O filtro de tempo usa o Ministrante da Lista e
+  oferece Qualquer data, Ainda não usada, Há mais de 30 dias e Há mais de 60
+  dias. Uma ocorrência sem data do Ministrante em outra Lista impede a
+  classificação como ainda não usada. Os limites de dias exigem última
+  utilização datada e são estritos. Sem Ministrante, a inclusão e os demais
+  filtros seguem disponíveis. Não está aprovado algoritmo automático de
+  montagem ou sugestão de repertório.

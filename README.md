@@ -18,9 +18,12 @@ o último tom por versão e o resumo da seleção em **Adicionar músicas**.
 Os três comportamentos foram validados no Galaxy A72 com o build
 `ead194d-dirty`.
 
-A H3 (`86aeb82`) acrescenta o **Histórico** em **Listas de Culto**. As
-consultas por culto e por música e o filtro por Ministrante foram validados
-no Galaxy A72 com o build `7bd3705-dirty`. A H4 é a próxima etapa do roadmap.
+A H3 acrescenta o **Histórico** por música, com filtro por Ministrante, em
+**Listas de Culto** e na cifra aberta pela Biblioteca. Cada ocorrência permite
+abrir a Lista de origem ou a cifra na versão e no tom registrados. A H4
+combina busca, Energia, Tags e tempo desde a última utilização em **Adicionar
+músicas**. Os filtros da H4 e os atalhos do Histórico foram validados no
+Galaxy A72. A próxima etapa do roadmap é a auditoria completa do app.
 
 ## Desenvolvimento
 
