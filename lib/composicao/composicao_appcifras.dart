@@ -24,6 +24,7 @@ import '../aplicacao/portas/gerador_id_musica.dart';
 import '../aplicacao/portas/gerador_id_versao_musica.dart';
 import '../aplicacao/portas/consulta_preferencias_tom_execucao.dart';
 import '../aplicacao/portas/consulta_ultimos_tons_historicos.dart';
+import '../aplicacao/portas/recorte_historico_lista.dart';
 import '../aplicacao/portas/consulta_versoes_principais.dart';
 import '../aplicacao/portas/repositorio_classificacao_musica.dart';
 import '../aplicacao/portas/repositorio_sincronizacao.dart';
@@ -474,6 +475,7 @@ class _ConsultaUltimosTonsHistoricosVazia
   Future<Map<IdVersaoMusica, Tom>> consultar({
     required IdMinistrante idMinistrante,
     required Set<IdVersaoMusica> idsVersoes,
+    RecorteHistoricoLista? recorte,
   }) async => const {};
 }
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../aplicacao/casos_de_uso/classificacao_musica.dart';
 import '../../aplicacao/casos_de_uso/editar_versao_musica.dart';
 import '../../aplicacao/casos_de_uso/listas_culto.dart';
+import '../../aplicacao/portas/consulta_historico_cultos.dart';
 import '../../aplicacao/casos_de_uso/musicas.dart';
 import '../../aplicacao/casos_de_uso/tom_execucao.dart';
 import '../../aplicacao/casos_de_uso/versoes_musicas.dart';
@@ -22,6 +23,7 @@ import '../../dominio/objetos_de_valor/id_versao_musica.dart';
 import '../../dominio/objetos_de_valor/tom.dart';
 import '../../dominio/servicos/parser_acorde.dart';
 import 'contexto_navegacao_lista_culto.dart';
+import '../historico/tela_historico.dart';
 import 'controle_tela_ativa.dart';
 import 'escala_visualizacao_cifra.dart';
 import 'tela_edicao_musica.dart';
@@ -31,6 +33,8 @@ class TelaVisualizacaoMusica extends StatefulWidget {
     super.key,
     required this.idMusica,
     this.idVersaoMusica,
+    this.consultaHistoricoCultos,
+    this.aoAbrirOrigemHistorico,
     required this.obterMusicaPorId,
     this.obterVersaoMusicaPorId,
     this.listarVersoesMusica,
@@ -54,6 +58,8 @@ class TelaVisualizacaoMusica extends StatefulWidget {
 
   final IdMusica idMusica;
   final IdVersaoMusica? idVersaoMusica;
+  final ConsultaHistoricoCultos? consultaHistoricoCultos;
+  final AbrirOrigemHistorico? aoAbrirOrigemHistorico;
   final ObterMusicaPorId obterMusicaPorId;
   final ObterVersaoMusicaPorId? obterVersaoMusicaPorId;
   final ListarVersoesMusica? listarVersoesMusica;
@@ -552,128 +558,147 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      FutureBuilder<_DadosVisualizacaoMusica?>(
-        future: _dadosVisualizacao,
-        builder: (context, resultado) {
-          final dadosVisualizacao = resultado.data;
-          final musica = dadosVisualizacao?.musica;
-          Widget construirTela() => Scaffold(
-            appBar: AppBar(
-              title: const Text('Cifra'),
-              actions: [
-                if (resultado.connectionState == ConnectionState.done &&
-                    musica != null)
-                  IconButton(
-                    tooltip: 'Redefinir tamanho da cifra',
-                    icon: const Icon(Icons.restart_alt),
-                    onPressed: _escalaCifra == EscalaVisualizacaoCifra.padrao
-                        ? null
-                        : _redefinirEscalaDaCifra,
-                  ),
-                if (resultado.connectionState == ConnectionState.done &&
-                    !resultado.hasError &&
-                    musica != null)
-                  IconButton(
-                    tooltip: 'Editar música',
-                    icon: const Icon(Icons.edit_outlined),
-                    onPressed: _excluindo
-                        ? null
-                        : () => _abrirEdicao(
-                            musica,
-                            versao: dadosVisualizacao!.versao,
-                          ),
-                  ),
-                if (resultado.connectionState == ConnectionState.done &&
-                    musica != null)
-                  PopupMenuButton<String>(
-                    enabled: !_excluindo,
-                    onSelected: (_) => _excluir(musica),
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(value: 'excluir', child: Text('Excluir')),
-                    ],
-                  ),
-              ],
-            ),
-            body: switch (resultado.connectionState) {
-              ConnectionState.done when resultado.hasError || musica == null =>
-                const _EstadoErroMusica(),
-              ConnectionState.done => Column(
-                children: [
-                  if (_excluindo) const LinearProgressIndicator(),
-                  if (_erroExclusao != null)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        _erroExclusao!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
+  Widget build(
+    BuildContext context,
+  ) => FutureBuilder<_DadosVisualizacaoMusica?>(
+    future: _dadosVisualizacao,
+    builder: (context, resultado) {
+      final dadosVisualizacao = resultado.data;
+      final musica = dadosVisualizacao?.musica;
+      Widget construirTela() => Scaffold(
+        appBar: AppBar(
+          title: const Text('Cifra'),
+          actions: [
+            if (resultado.connectionState == ConnectionState.done &&
+                musica != null)
+              IconButton(
+                tooltip: 'Redefinir tamanho da cifra',
+                icon: const Icon(Icons.restart_alt),
+                onPressed: _escalaCifra == EscalaVisualizacaoCifra.padrao
+                    ? null
+                    : _redefinirEscalaDaCifra,
+              ),
+            if (resultado.connectionState == ConnectionState.done &&
+                !resultado.hasError &&
+                musica != null)
+              IconButton(
+                tooltip: 'Editar música',
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: _excluindo
+                    ? null
+                    : () => _abrirEdicao(
+                        musica,
+                        versao: dadosVisualizacao!.versao,
+                      ),
+              ),
+            if (resultado.connectionState == ConnectionState.done &&
+                musica != null)
+              PopupMenuButton<String>(
+                enabled: !_excluindo,
+                onSelected: (acao) {
+                  if (acao == 'historico') {
+                    final consulta = widget.consultaHistoricoCultos!;
+                    Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => TelaHistorico(
+                          consulta: consulta,
+                          idMusica: musica.id,
+                          aoAbrirOrigem: widget.aoAbrirOrigemHistorico,
                         ),
                       ),
+                    );
+                  } else {
+                    _excluir(musica);
+                  }
+                },
+                itemBuilder: (context) => [
+                  if (widget.consultaHistoricoCultos != null)
+                    const PopupMenuItem(
+                      value: 'historico',
+                      child: Text('Histórico da música'),
                     ),
-                  Expanded(
-                    child: _ConteudoMusica(
-                      projecao: _projecaoAtual(
-                        musica!,
-                        dadosVisualizacao!.tomInicial,
-                      ),
-                      problemasTransposicao: _problemasTransposicaoAtuais(
-                        musica,
-                      ),
-                      aoRevisarProblema: (problema) => _abrirEdicao(
-                        musica,
-                        versao: dadosVisualizacao.versao,
-                        textoParaLocalizacao: problema.textoOriginal,
-                      ),
-                      nomeVersao: dadosVisualizacao.versao.nome,
-                      versaoPrincipal: dadosVisualizacao.versao.principal,
-                      aoAbrirSeletorVersoes:
-                          _contextoListaCulto == null &&
-                              widget.listarVersoesMusica != null
-                          ? () => _abrirSeletorVersoes(dadosVisualizacao.versao)
-                          : null,
-                      aoDiminuirTom: _excluindo || _gravandoTomDoItemAtual
-                          ? null
-                          : () => _alterarTom(
-                              musica,
-                              dadosVisualizacao.tomInicial,
-                              -1,
-                            ),
-                      aoAumentarTom: _excluindo || _gravandoTomDoItemAtual
-                          ? null
-                          : () => _alterarTom(
-                              musica,
-                              dadosVisualizacao.tomInicial,
-                              1,
-                            ),
-                      controladorRolagem: _rolagem,
-                      escalaCifra: _escalaCifra,
-                      aoIniciarPonteiroDoZoom: _iniciarPonteiroDoZoom,
-                      aoAtualizarPonteiroDoZoom: _atualizarPonteiroDoZoom,
-                      aoEncerrarPonteiro: _encerrarPonteiro,
-                      aoCancelarPonteiro: _cancelarPonteiro,
-                    ),
-                  ),
+                  const PopupMenuItem(value: 'excluir', child: Text('Excluir')),
                 ],
               ),
-              _ => const Center(child: CircularProgressIndicator()),
-            },
-            bottomNavigationBar: _contextoListaCulto == null
-                ? null
-                : _BarraNavegacaoListaCulto(contexto: _contextoListaCulto!),
-          );
-          final medicao = widget.medicaoDesempenho;
-          final tela = medicao == null
-              ? construirTela()
-              : medicao.medirConstrucaoInterface(construirTela);
-          if (resultado.connectionState == ConnectionState.done) {
-            _agendarConclusaoMedicao(
-              sucesso: !resultado.hasError && musica != null,
-            );
-          }
-          return tela;
+          ],
+        ),
+        body: switch (resultado.connectionState) {
+          ConnectionState.done when resultado.hasError || musica == null =>
+            const _EstadoErroMusica(),
+          ConnectionState.done => Column(
+            children: [
+              if (_excluindo) const LinearProgressIndicator(),
+              if (_erroExclusao != null)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    _erroExclusao!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: _ConteudoMusica(
+                  projecao: _projecaoAtual(
+                    musica!,
+                    dadosVisualizacao!.tomInicial,
+                  ),
+                  problemasTransposicao: _problemasTransposicaoAtuais(musica),
+                  aoRevisarProblema: (problema) => _abrirEdicao(
+                    musica,
+                    versao: dadosVisualizacao.versao,
+                    textoParaLocalizacao: problema.textoOriginal,
+                  ),
+                  nomeVersao: dadosVisualizacao.versao.nome,
+                  versaoPrincipal: dadosVisualizacao.versao.principal,
+                  aoAbrirSeletorVersoes:
+                      _contextoListaCulto == null &&
+                          widget.listarVersoesMusica != null
+                      ? () => _abrirSeletorVersoes(dadosVisualizacao.versao)
+                      : null,
+                  aoDiminuirTom: _excluindo || _gravandoTomDoItemAtual
+                      ? null
+                      : () => _alterarTom(
+                          musica,
+                          dadosVisualizacao.tomInicial,
+                          -1,
+                        ),
+                  aoAumentarTom: _excluindo || _gravandoTomDoItemAtual
+                      ? null
+                      : () => _alterarTom(
+                          musica,
+                          dadosVisualizacao.tomInicial,
+                          1,
+                        ),
+                  controladorRolagem: _rolagem,
+                  escalaCifra: _escalaCifra,
+                  aoIniciarPonteiroDoZoom: _iniciarPonteiroDoZoom,
+                  aoAtualizarPonteiroDoZoom: _atualizarPonteiroDoZoom,
+                  aoEncerrarPonteiro: _encerrarPonteiro,
+                  aoCancelarPonteiro: _cancelarPonteiro,
+                ),
+              ),
+            ],
+          ),
+          _ => const Center(child: CircularProgressIndicator()),
         },
+        bottomNavigationBar: _contextoListaCulto == null
+            ? null
+            : _BarraNavegacaoListaCulto(contexto: _contextoListaCulto!),
       );
+      final medicao = widget.medicaoDesempenho;
+      final tela = medicao == null
+          ? construirTela()
+          : medicao.medirConstrucaoInterface(construirTela);
+      if (resultado.connectionState == ConnectionState.done) {
+        _agendarConclusaoMedicao(
+          sucesso: !resultado.hasError && musica != null,
+        );
+      }
+      return tela;
+    },
+  );
 
   void _agendarConclusaoMedicao({required bool sucesso}) {
     if (_conclusaoMedicaoAgendada || widget.medicaoDesempenho == null) return;

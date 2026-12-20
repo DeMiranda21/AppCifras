@@ -3,6 +3,7 @@ import 'package:appcifras/aplicacao/portas/gerador_id_item_lista_culto.dart';
 import 'package:appcifras/aplicacao/portas/gerador_id_lista_culto.dart';
 import 'package:appcifras/aplicacao/portas/consulta_preferencias_tom_execucao.dart';
 import 'package:appcifras/aplicacao/portas/consulta_ultimos_tons_historicos.dart';
+import 'package:appcifras/aplicacao/portas/recorte_historico_lista.dart';
 import 'package:appcifras/aplicacao/portas/consulta_versoes_principais.dart';
 import 'package:appcifras/dominio/entidades/item_lista_culto.dart';
 import 'package:appcifras/dominio/entidades/lista_culto.dart';
@@ -351,6 +352,7 @@ class _ConsultaHistoricoVazia implements ConsultaUltimosTonsHistoricos {
   Future<Map<IdVersaoMusica, Tom>> consultar({
     required IdMinistrante idMinistrante,
     required Set<IdVersaoMusica> idsVersoes,
+    RecorteHistoricoLista? recorte,
   }) async => const {};
 }
 

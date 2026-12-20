@@ -14,6 +14,7 @@ import '../../dominio/entidades/lista_culto.dart';
 import '../../dominio/entidades/ministrante.dart';
 import '../../dominio/objetos_de_valor/data_culto.dart';
 import '../../dominio/objetos_de_valor/id_ministrante.dart';
+import '../../dominio/objetos_de_valor/id_item_lista_culto.dart';
 import '../../aplicacao/pesquisa/normalizacao_pesquisa.dart';
 import '../listas_culto/tela_detalhe_lista_culto.dart';
 import '../historico/tela_historico.dart';
@@ -82,8 +83,49 @@ class TelaListasCulto extends StatefulWidget {
   final ObterVersaoMusicaPorId? obterVersaoMusicaPorId;
   final VoidCallback? aoAlterarBiblioteca;
 
+  Future<void> abrirOrigemHistorico(
+    BuildContext context,
+    CultoNoHistorico culto,
+    IdItemListaCulto? idItem,
+  ) async {
+    final detalhe = criarDetalhe(culto.lista, culto.ministrante);
+    if (idItem != null) {
+      await detalhe.abrirCifraPorItem(context, idItem);
+    } else {
+      await Navigator.of(context)
+          .push<void>(MaterialPageRoute<void>(builder: (_) => detalhe));
+    }
+  }
+
   @override
   State<TelaListasCulto> createState() => _TelaListasCultoState();
+
+  TelaDetalheListaCulto criarDetalhe(
+    ListaCulto lista,
+    String? nomeMinistrante,
+  ) => TelaDetalheListaCulto(
+    lista: lista,
+    nomeMinistrante: nomeMinistrante,
+    carregarDetalheListaCulto: carregarDetalheListaCulto,
+    consultaHistoricoSeletorLista: consultaHistoricoSeletorLista,
+    adicionarMusicasAListaCulto: adicionarMusicasAListaCulto,
+    removerItemListaCulto: removerItemListaCulto,
+    trocarVersaoItemListaCulto: trocarVersaoItemListaCulto,
+    listarVersoesMusica: listarVersoesMusica,
+    reordenarItensListaCulto: reordenarItensListaCulto,
+    atualizarTomItemListaCulto: atualizarTomItemListaCulto,
+    listarItensBiblioteca: listarItensBiblioteca,
+    listarClassificacoesMusicas: listarClassificacoesMusicas,
+    obterMusicaPorId: obterMusicaPorId,
+    atualizarMusica: atualizarMusica,
+    editarVersaoMusica: editarVersaoMusica,
+    excluirMusica: excluirMusica,
+    obterUltimoTomExecucao: obterUltimoTomExecucao,
+    salvarUltimoTomExecucao: salvarUltimoTomExecucao,
+    removerUltimoTomExecucao: removerUltimoTomExecucao,
+    obterVersaoMusicaPorId: obterVersaoMusicaPorId,
+    aoAlterarBiblioteca: aoAlterarBiblioteca,
+  );
 }
 
 class _TelaListasCultoState extends State<TelaListasCulto> {
@@ -218,29 +260,7 @@ class _TelaListasCultoState extends State<TelaListasCulto> {
   Future<void> _abrirLista(ListaCulto lista, String? nomeMinistrante) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (context) => TelaDetalheListaCulto(
-          lista: lista,
-          nomeMinistrante: nomeMinistrante,
-          carregarDetalheListaCulto: widget.carregarDetalheListaCulto,
-          consultaHistoricoSeletorLista: widget.consultaHistoricoSeletorLista,
-          adicionarMusicasAListaCulto: widget.adicionarMusicasAListaCulto,
-          removerItemListaCulto: widget.removerItemListaCulto,
-          trocarVersaoItemListaCulto: widget.trocarVersaoItemListaCulto,
-          listarVersoesMusica: widget.listarVersoesMusica,
-          reordenarItensListaCulto: widget.reordenarItensListaCulto,
-          atualizarTomItemListaCulto: widget.atualizarTomItemListaCulto,
-          listarItensBiblioteca: widget.listarItensBiblioteca,
-          listarClassificacoesMusicas: widget.listarClassificacoesMusicas,
-          obterMusicaPorId: widget.obterMusicaPorId,
-          atualizarMusica: widget.atualizarMusica,
-          editarVersaoMusica: widget.editarVersaoMusica,
-          excluirMusica: widget.excluirMusica,
-          obterUltimoTomExecucao: widget.obterUltimoTomExecucao,
-          salvarUltimoTomExecucao: widget.salvarUltimoTomExecucao,
-          removerUltimoTomExecucao: widget.removerUltimoTomExecucao,
-          obterVersaoMusicaPorId: widget.obterVersaoMusicaPorId,
-          aoAlterarBiblioteca: widget.aoAlterarBiblioteca,
-        ),
+        builder: (_) => widget.criarDetalhe(lista, nomeMinistrante),
       ),
     );
     if (mounted) _recarregar();
@@ -256,7 +276,12 @@ class _TelaListasCultoState extends State<TelaListasCulto> {
             tooltip: 'Histórico',
             icon: const Icon(Icons.history),
             onPressed: () => Navigator.of(context).push<void>(
-              MaterialPageRoute(builder: (_) => TelaHistorico(consulta: consulta)),
+              MaterialPageRoute(
+                builder: (_) => TelaHistorico(
+                  consulta: consulta,
+                  aoAbrirOrigem: widget.abrirOrigemHistorico,
+                ),
+              ),
             ),
           ),
         IconButton(

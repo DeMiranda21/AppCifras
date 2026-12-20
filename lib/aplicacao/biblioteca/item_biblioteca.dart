@@ -8,6 +8,7 @@ class ItemBiblioteca {
   const ItemBiblioteca({
     required this.idMusica,
     required this.idVersaoPrincipal,
+    this.nomeVersaoPrincipal = 'Principal',
     required this.titulo,
     required this.artista,
     required this.conteudoVisivel,
@@ -17,6 +18,7 @@ class ItemBiblioteca {
 
   final IdMusica idMusica;
   final IdVersaoMusica idVersaoPrincipal;
+  final String nomeVersaoPrincipal;
   final String titulo;
   final String artista;
   final String conteudoVisivel;

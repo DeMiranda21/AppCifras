@@ -40,6 +40,7 @@ class RegistroItemBiblioteca {
   const RegistroItemBiblioteca({
     required this.idMusica,
     required this.idVersaoPrincipal,
+    required this.nomeVersaoPrincipal,
     required this.titulo,
     required this.artista,
     required this.conteudoVisivel,
@@ -49,6 +50,7 @@ class RegistroItemBiblioteca {
 
   final String idMusica;
   final String? idVersaoPrincipal;
+  final String? nomeVersaoPrincipal;
   final String titulo;
   final String artista;
   final String? conteudoVisivel;
@@ -73,10 +75,7 @@ class RegistroIndicePesquisaMusica {
 }
 
 class RegistroTomHistorico {
-  const RegistroTomHistorico({
-    required this.idVersaoMusica,
-    required this.tom,
-  });
+  const RegistroTomHistorico({required this.idVersaoMusica, required this.tom});
 
   final String idVersaoMusica;
   final String tom;
@@ -359,6 +358,7 @@ class BancoBiblioteca extends _$BancoBiblioteca {
   Future<List<RegistroItemBiblioteca>> listarItensBiblioteca() async {
     final linhas = await customSelect(
       'SELECT m.id, m.titulo, m.artista, v.id AS id_versao_principal, '
+      'v.nome AS nome_versao_principal, '
       'p.conteudo_visivel, p.titulo_normalizado, p.texto_normalizado '
       'FROM indice_musicas m '
       'LEFT JOIN versoes_musicas v '
@@ -372,6 +372,9 @@ class BancoBiblioteca extends _$BancoBiblioteca {
         RegistroItemBiblioteca(
           idMusica: linha.read<String>('id'),
           idVersaoPrincipal: linha.readNullable<String>('id_versao_principal'),
+          nomeVersaoPrincipal: linha.readNullable<String>(
+            'nome_versao_principal',
+          ),
           titulo: linha.read<String>('titulo'),
           artista: linha.read<String>('artista'),
           conteudoVisivel: linha.readNullable<String>('conteudo_visivel'),
@@ -647,10 +650,9 @@ class BancoBiblioteca extends _$BancoBiblioteca {
   ) {
     final idsUnicos = idsVersoes.toSet();
     if (idsUnicos.isEmpty) return Future.value(const []);
-    return (select(preferenciasTomExecucao)..where(
-          (tabela) => tabela.idVersaoMusica.isIn(idsUnicos),
-        ))
-        .get();
+    return (select(
+      preferenciasTomExecucao,
+    )..where((tabela) => tabela.idVersaoMusica.isIn(idsUnicos))).get();
   }
 
   Future<void> salvarTomExecucao({
@@ -837,6 +839,8 @@ class BancoBiblioteca extends _$BancoBiblioteca {
   Future<List<RegistroTomHistorico>> listarTonsHistoricosOrdenados({
     required String idMinistrante,
     required Set<String> idsVersoes,
+    String? excluirLista,
+    int? ate,
   }) async {
     if (idsVersoes.isEmpty) return const [];
     final marcadores = List.filled(idsVersoes.length, '?').join(', ');
@@ -845,12 +849,18 @@ class BancoBiblioteca extends _$BancoBiblioteca {
       'FROM listas_culto l '
       'INNER JOIN itens_lista_culto i ON i.id_lista = l.id '
       'WHERE l.id_ministrante = ? '
+      'AND (? IS NULL OR l.id <> ?) '
+      'AND (? IS NULL OR l.data <= ?) '
       'AND l.data IS NOT NULL '
       'AND i.tom IS NOT NULL '
       'AND i.id_versao_musica IN ($marcadores) '
       'ORDER BY l.data DESC, l.criada_em DESC',
       variables: [
         Variable.withString(idMinistrante),
+        Variable<String>(excluirLista),
+        Variable<String>(excluirLista),
+        Variable<int>(ate),
+        Variable<int>(ate),
         for (final id in idsVersoes) Variable.withString(id),
       ],
       readsFrom: {listasCulto, itensListaCulto},

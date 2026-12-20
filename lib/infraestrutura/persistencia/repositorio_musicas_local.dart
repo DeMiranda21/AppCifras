@@ -422,6 +422,7 @@ class RepositorioMusicasLocal
         ItemBiblioteca(
           idMusica: IdMusica(registro.idMusica),
           idVersaoPrincipal: IdVersaoMusica(registro.idVersaoPrincipal!),
+          nomeVersaoPrincipal: registro.nomeVersaoPrincipal ?? 'Principal',
           titulo: registro.titulo,
           artista: registro.artista,
           conteudoVisivel:

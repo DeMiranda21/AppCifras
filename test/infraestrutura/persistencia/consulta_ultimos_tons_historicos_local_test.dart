@@ -109,7 +109,7 @@ void main() {
     );
   }
 
-  testWidgets('H3 consulta cultos e músicas com os dados históricos locais', (
+  testWidgets('H3 abre por música e mostra versões e ocorrências', (
     tester,
   ) async {
     await tester.runAsync(() async {
@@ -146,26 +146,47 @@ void main() {
         idMusica: 'm2',
         tom: null,
       );
+      await salvarOcorrencia(
+        id: 'Outro tom',
+        ministrante: 'a',
+        data: DataCulto(ano: 2026, mes: 10, dia: 5),
+        criadaEm: null,
+        idMusica: 'm1',
+        tom: _tomD,
+      );
+      await salvarOcorrencia(
+        id: 'M1 sem data com B',
+        ministrante: 'b',
+        data: null,
+        criadaEm: null,
+        idMusica: 'm1',
+        tom: _tomE,
+      );
     });
     final dados = await tester.runAsync(
       ConsultaHistoricoCultosLocal(banco).consultar,
     );
     final consulta = _ConsultaCultosMemoria(dados!);
-    expect(dados.map((culto) => culto.lista.nome), [
-      'Culto alternativo',
-      'Culto datado',
-      'Culto sem data',
-    ]);
+    expect(dados.first.lista.nome, 'Outro tom');
+    final somenteM2 = await tester.runAsync(
+      () =>
+          ConsultaHistoricoCultosLocal(banco)
+              .consultar(idMusica: IdMusica('m2')),
+    );
+    expect(somenteM2!.map((culto) => culto.lista.nome), ['Culto sem data']);
     await tester.pumpWidget(
       MaterialApp(home: TelaHistorico(consulta: consulta)),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('Data não informada'), findsOneWidget);
-    await tester.tap(find.text('Culto alternativo'));
+    expect(find.byType(TabBar), findsNothing);
+    expect(find.text('Buscar por música ou artista'), findsOneWidget);
+    expect(find.text('m2'), findsNothing);
+    await tester.tap(find.byType(DropdownButton<IdMinistrante>));
     await tester.pumpAndSettle();
-    expect(find.text('Acústica · Tom não registrado'), findsOneWidget);
-    await tester.tap(find.text('Músicas'));
+    await tester.tap(find.text('Ministrante B').last);
     await tester.pumpAndSettle();
+    expect(find.text('m1'), findsNothing);
+    expect(find.text('m2'), findsNothing);
     await tester.tap(find.byType(DropdownButton<IdMinistrante>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ministrante A').last);
@@ -174,12 +195,23 @@ void main() {
     await tester.enterText(find.byType(TextFormField), 'M1');
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('Última utilização: 04/10/2026'),
+      find.textContaining('Última utilização: 05/10/2026'),
       findsOneWidget,
     );
     await tester.tap(find.text('m1'));
     await tester.pumpAndSettle();
-    expect(find.text('Último tom — Principal · Tom: C'), findsOneWidget);
+    expect(find.text('Último tom por versão'), findsOneWidget);
+    expect(find.text('Tom: D'), findsOneWidget);
+    expect(find.text('Tom: C'), findsNothing);
+    expect(find.textContaining('Principal · Tom: C'), findsOneWidget);
+    expect(find.textContaining('Principal · Tom: D'), findsOneWidget);
+    expect(find.text('Sem tom registrado em culto com data'), findsOneWidget);
+    expect(find.text('Ocorrências'), findsOneWidget);
+    expect(find.text('Culto alternativo'), findsOneWidget);
+    expect(
+      find.textContaining('Acústica · Tom não registrado'),
+      findsOneWidget,
+    );
     expect(consulta.chamadas, 1);
   });
 
@@ -275,7 +307,7 @@ void main() {
   });
 
   test(
-    'H2 separa última utilização da música e último tom da versão',
+    'H4 usa o mesmo recorte do tom inicial e conserva ocorrências sem data',
     () async {
       await banco.inserirVersaoMusica(
         id: 'alternativa',
@@ -293,6 +325,8 @@ void main() {
         ('sem-tom', 'a', 3, 4, 'vm1', null),
         ('outro-ministro', 'b', 4, 5, 'vm1', _tomC),
         ('sem-data', 'a', null, 6, 'vm1', _tomC),
+        ('lista-alvo', 'a', 3, 7, 'vm1', _tomC),
+        ('futuro', 'a', 5, 8, 'vm1', _tomC),
       ]) {
         await salvarOcorrencia(
           id: id,
@@ -304,19 +338,39 @@ void main() {
           tom: tom,
         );
       }
+      await salvarOcorrencia(
+        id: 'segunda-sem-data',
+        ministrante: 'a',
+        data: null,
+        criadaEm: null,
+        idMusica: 'm2',
+        tom: _tomD,
+      );
       final h2 = ConsultaHistoricoSeletorListaLocal(banco);
-      final resultado = await h2.consultar(IdMinistrante('a'));
+      final recorte = (excluirLista: IdListaCulto('lista-alvo'), ate: data(3));
+      final resultado = await h2.consultar(IdMinistrante('a'), recorte);
       expect(resultado.ultimasUtilizacoes, {IdMusica('m1'): data(3)});
+      expect(resultado.musicasComOcorrencia, {IdMusica('m1'), IdMusica('m2')});
       expect(resultado.ultimosTons, {
         IdVersaoMusica('vm1'): _tomE,
         IdVersaoMusica('alternativa'): _tomD,
       });
-      expect((await h2.consultar(IdMinistrante('b'))).ultimasUtilizacoes, {
-        IdMusica('m1'): data(4),
-      });
-      final vazio = await h2.consultar(IdMinistrante('sem-historico'));
+      expect(
+        await consulta.consultar(
+          idMinistrante: IdMinistrante('a'),
+          idsVersoes: {
+            IdVersaoMusica('vm1'),
+            IdVersaoMusica('vm2'),
+            IdVersaoMusica('alternativa'),
+          },
+          recorte: recorte,
+        ),
+        resultado.ultimosTons,
+      );
+      final vazio = await h2.consultar(IdMinistrante('b'), recorte);
       expect(vazio.ultimasUtilizacoes, isEmpty);
       expect(vazio.ultimosTons, isEmpty);
+      expect(vazio.musicasComOcorrencia, isEmpty);
     },
   );
 }
@@ -328,7 +382,7 @@ class _ConsultaCultosMemoria implements ConsultaHistoricoCultos {
   int chamadas = 0;
 
   @override
-  Future<List<CultoNoHistorico>> consultar() async {
+  Future<List<CultoNoHistorico>> consultar({IdMusica? idMusica}) async {
     chamadas++;
     return cultos;
   }

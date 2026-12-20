@@ -16,6 +16,7 @@ import 'package:appcifras/aplicacao/casos_de_uso/classificacao_musica.dart';
 import 'package:appcifras/aplicacao/casos_de_uso/salvar_rascunho_chordpro.dart';
 import 'package:appcifras/aplicacao/entrada/preparar_entrada_musica.dart';
 import 'package:appcifras/aplicacao/portas/gerador_id_musica.dart';
+import 'package:appcifras/aplicacao/portas/consulta_historico_cultos.dart';
 import 'package:appcifras/aplicacao/portas/obter_informacoes_app.dart';
 import 'package:appcifras/aplicacao/portas/repositorio_classificacao_musica.dart';
 import 'package:appcifras/aplicacao/sincronizacao/resultado_sincronizacao.dart';
@@ -81,9 +82,11 @@ void main() {
     Future<EstadoBibliotecaOficial?> Function()? obterEstadoBibliotecaOficial,
     ObterInformacoesApp? obterInformacoesApp,
     ListarItensBiblioteca? listarItensBiblioteca,
+    ConsultaHistoricoCultos? consultaHistoricoCultos,
   }) => tester.pumpWidget(
     MaterialApp(
       home: TelaBiblioteca(
+        consultaHistoricoCultos: consultaHistoricoCultos,
         listarMusicas: ListarMusicas(repositorio),
         listarItensBiblioteca: listarItensBiblioteca,
         prepararEntradaMusica: PrepararEntradaMusica(),
@@ -119,6 +122,32 @@ void main() {
       ),
     ),
   );
+
+  testWidgets('menu da cifra consulta o histórico da música aberta', (
+    tester,
+  ) async {
+    final musica = criarMusica('musica-1', 'Caminho');
+    final consulta = _HistoricoVazio();
+    await montar(
+      tester,
+      _RepositorioFake()..musicas.add(musica),
+      consultaHistoricoCultos: consulta,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Caminho'));
+    await tester.pumpAndSettle();
+    expect(consulta.ids, isEmpty);
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Histórico da música'));
+    await tester.pumpAndSettle();
+    expect(consulta.ids, [musica.id]);
+    expect(
+      find.text('Ainda não há ocorrências datadas no histórico.'),
+      findsOneWidget,
+    );
+    expect(find.text('Buscar por música ou artista'), findsNothing);
+  });
 
   Future<void> abrirEntrada(
     WidgetTester tester,
@@ -1231,6 +1260,16 @@ class _ObterInformacoesAppFake implements ObterInformacoesApp {
 
   @override
   Future<InformacoesApp> executar() async => informacoes;
+}
+
+class _HistoricoVazio implements ConsultaHistoricoCultos {
+  final ids = <IdMusica?>[];
+
+  @override
+  Future<List<CultoNoHistorico>> consultar({IdMusica? idMusica}) async {
+    ids.add(idMusica);
+    return const [];
+  }
 }
 
 class _RepositorioFake

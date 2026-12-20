@@ -20,6 +20,7 @@ import '../portas/gerador_id_lista_culto.dart';
 import '../portas/consulta_preferencias_tom_execucao.dart';
 import '../portas/consulta_ultimos_tons_historicos.dart';
 import '../portas/consulta_versoes_principais.dart';
+import '../portas/recorte_historico_lista.dart';
 
 class CriarListaCulto {
   CriarListaCulto(
@@ -172,6 +173,7 @@ class AdicionarMusicasAListaCulto {
     IdListaCulto idLista,
     Iterable<IdMusica> idsMusicas, {
     bool ignorarJaPresentes = true,
+    DateTime? referenciaHistorico,
   }) async {
     final lista = await _listas.obterPorId(idLista);
     if (lista == null) throw ListaCultoNaoEncontrada(idLista);
@@ -203,12 +205,21 @@ class AdicionarMusicasAListaCulto {
       }
     }
     final idsVersoes = principais.values.toSet();
-    final historico = lista.idMinistrante == null
-        ? const <IdVersaoMusica, Tom>{}
-        : await _historico.consultar(
-            idMinistrante: lista.idMinistrante!,
-            idsVersoes: idsVersoes,
-          );
+    var historico = const <IdVersaoMusica, Tom>{};
+    if (lista.idMinistrante case final idMinistrante?) {
+      try {
+        historico = await _historico.consultar(
+          idMinistrante: idMinistrante,
+          idsVersoes: idsVersoes,
+          recorte: recorteHistoricoLista(
+            lista,
+            referenciaHistorico ?? DateTime.now(),
+          ),
+        );
+      } on Exception {
+        // Histórico indisponível mantém os fallbacks locais de inclusão.
+      }
+    }
     final semHistorico = idsVersoes.difference(historico.keys.toSet());
     final preferencias = await _preferencias.consultar(semHistorico);
     final semPreferencia = semHistorico.difference(preferencias.keys.toSet());

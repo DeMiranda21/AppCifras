@@ -1,5 +1,8 @@
+import 'package:drift/drift.dart';
+
 import '../../aplicacao/portas/consulta_historico_cultos.dart';
 import '../../dominio/entidades/lista_culto.dart';
+import '../../dominio/objetos_de_valor/id_item_lista_culto.dart';
 import '../../dominio/objetos_de_valor/id_lista_culto.dart';
 import '../../dominio/objetos_de_valor/id_ministrante.dart';
 import '../../dominio/objetos_de_valor/id_musica.dart';
@@ -14,19 +17,24 @@ class ConsultaHistoricoCultosLocal implements ConsultaHistoricoCultos {
   final BancoBiblioteca _banco;
 
   @override
-  Future<List<CultoNoHistorico>> consultar() async {
+  Future<List<CultoNoHistorico>> consultar({IdMusica? idMusica}) async {
     final linhas = await _banco
         .customSelect(
           '''
       SELECT l.id, l.nome, l.data, l.id_ministrante, mi.nome AS ministrante,
-        i.id_musica, m.titulo, m.artista, i.id_versao_musica, v.nome AS versao, i.tom
+        i.id AS id_item, i.id_musica, m.titulo, m.artista,
+        i.id_versao_musica, v.nome AS versao, i.tom
       FROM listas_culto l
       LEFT JOIN ministrantes mi ON mi.id = l.id_ministrante
       LEFT JOIN itens_lista_culto i ON i.id_lista = l.id
       LEFT JOIN indice_musicas m ON m.id = i.id_musica
       LEFT JOIN versoes_musicas v ON v.id = i.id_versao_musica
+      ${idMusica == null ? '' : 'WHERE i.id_musica = ?'}
       ORDER BY l.data DESC, l.criada_em DESC, l.id, i.posicao
       ''',
+          variables: [
+            if (idMusica != null) Variable.withString(idMusica.valor),
+          ],
           readsFrom: {
             _banco.listasCulto,
             _banco.ministrantes,
@@ -62,6 +70,7 @@ class ConsultaHistoricoCultosLocal implements ConsultaHistoricoCultos {
       final tom = linha.readNullable<String>('tom');
       culto.itens.add(
         OcorrenciaNoHistorico(
+          idItem: IdItemListaCulto(linha.read<String>('id_item')),
           idMusica: IdMusica(idMusica),
           titulo: linha.readNullable<String>('titulo') ?? 'Música indisponível',
           artista: linha.readNullable<String>('artista') ?? '',

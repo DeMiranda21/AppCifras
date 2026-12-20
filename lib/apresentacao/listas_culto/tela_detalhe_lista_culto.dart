@@ -6,6 +6,7 @@ import '../../aplicacao/casos_de_uso/editar_versao_musica.dart';
 import '../../aplicacao/casos_de_uso/classificacao_musica.dart';
 import '../../aplicacao/casos_de_uso/listas_culto.dart';
 import '../../aplicacao/portas/consulta_historico_seletor_lista.dart';
+import '../../aplicacao/portas/recorte_historico_lista.dart';
 import '../../aplicacao/casos_de_uso/musicas.dart';
 import '../../aplicacao/casos_de_uso/tom_execucao.dart';
 import '../../aplicacao/casos_de_uso/versoes_musicas.dart';
@@ -17,6 +18,7 @@ import '../../dominio/objetos_de_valor/tag_musica.dart';
 import '../../dominio/entidades/lista_culto.dart';
 import '../../dominio/entidades/versao_musica.dart';
 import '../../dominio/objetos_de_valor/id_musica.dart';
+import '../../dominio/objetos_de_valor/id_item_lista_culto.dart';
 import '../../dominio/objetos_de_valor/data_culto.dart';
 import '../../dominio/objetos_de_valor/id_ministrante.dart';
 import '../../dominio/objetos_de_valor/tom.dart';
@@ -71,6 +73,67 @@ class TelaDetalheListaCulto extends StatefulWidget {
   final ObterVersaoMusicaPorId? obterVersaoMusicaPorId;
   final VoidCallback? aoAlterarBiblioteca;
 
+  Future<void> abrirCifraPorItem(
+    BuildContext context,
+    IdItemListaCulto idItem,
+  ) async {
+    try {
+      final itens = await carregarDetalheListaCulto.executar(lista.id);
+      if (!context.mounted) return;
+      final indice = itens.indexWhere((item) => item.item.id == idItem);
+      if (indice >= 0 && itens[indice].versao != null) {
+        await abrirCifra(context, itens, indice);
+        return;
+      }
+    } on Exception {
+      // A ocorrência pode ter sido removida desde a abertura do Histórico.
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('A cifra desta ocorrência está indisponível.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> abrirCifra(
+    BuildContext context,
+    List<ItemDetalheListaCulto> itens,
+    int indiceAtual,
+  ) async {
+    final medicao = MedicaoDesempenhoVisualizacao.iniciar(
+      origem: OrigemAberturaVisualizacao.listaCulto,
+      registrar: debugPrint,
+    );
+    final navegacao = ContextoNavegacaoListaCulto(
+      idLista: lista.id,
+      itens: [for (final item in itens) item.item],
+      indiceAtual: indiceAtual,
+    );
+    final excluida = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => TelaVisualizacaoMusica(
+          idMusica: navegacao.itemAtual.idMusica,
+          idVersaoMusica: navegacao.itemAtual.idVersaoMusica,
+          obterVersaoMusicaPorId: obterVersaoMusicaPorId,
+          obterMusicaPorId: obterMusicaPorId,
+          atualizarMusica: atualizarMusica,
+          editarVersaoMusica: editarVersaoMusica,
+          excluirMusica: excluirMusica,
+          obterUltimoTomExecucao: obterUltimoTomExecucao,
+          salvarUltimoTomExecucao: salvarUltimoTomExecucao,
+          removerUltimoTomExecucao: removerUltimoTomExecucao,
+          contextoListaCulto: navegacao,
+          atualizarTomItemListaCulto: atualizarTomItemListaCulto,
+          aoAlterarBiblioteca: aoAlterarBiblioteca,
+          medicaoDesempenho: medicao,
+        ),
+      ),
+    );
+    if (excluida == true) aoAlterarBiblioteca?.call();
+  }
+
   @override
   State<TelaDetalheListaCulto> createState() => _TelaDetalheListaCultoState();
 }
@@ -98,6 +161,7 @@ class _TelaDetalheListaCultoState extends State<TelaDetalheListaCulto> {
   Future<void> _adicionarMusicas() async {
     final itensAtuais = await _itens;
     if (!mounted) return;
+    final referencia = DateTime.now();
     final selecionadas = await Navigator.of(context).push<List<IdMusica>>(
       MaterialPageRoute<List<IdMusica>>(
         builder: (context) => _TelaSelecionarMusicas(
@@ -106,6 +170,7 @@ class _TelaDetalheListaCultoState extends State<TelaDetalheListaCulto> {
           consultaHistorico: widget.consultaHistoricoSeletorLista,
           idMinistrante: widget.lista.idMinistrante,
           nomeMinistrante: widget.nomeMinistrante,
+          recorte: recorteHistoricoLista(widget.lista, referencia),
           idsMusicasJaAdicionadas: {
             for (final item in itensAtuais) item.item.idMusica,
           },
@@ -118,6 +183,7 @@ class _TelaDetalheListaCultoState extends State<TelaDetalheListaCulto> {
       await widget.adicionarMusicasAListaCulto.executar(
         widget.lista.id,
         selecionadas,
+        referenciaHistorico: referencia,
       );
     } catch (_) {
       if (mounted) {
@@ -266,36 +332,7 @@ class _TelaDetalheListaCultoState extends State<TelaDetalheListaCulto> {
     List<ItemDetalheListaCulto> itens,
     int indiceAtual,
   ) async {
-    final medicao = MedicaoDesempenhoVisualizacao.iniciar(
-      origem: OrigemAberturaVisualizacao.listaCulto,
-      registrar: debugPrint,
-    );
-    final contexto = ContextoNavegacaoListaCulto(
-      idLista: widget.lista.id,
-      itens: [for (final item in itens) item.item],
-      indiceAtual: indiceAtual,
-    );
-    final excluida = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (context) => TelaVisualizacaoMusica(
-          idMusica: contexto.itemAtual.idMusica,
-          idVersaoMusica: contexto.itemAtual.idVersaoMusica,
-          obterVersaoMusicaPorId: widget.obterVersaoMusicaPorId,
-          obterMusicaPorId: widget.obterMusicaPorId,
-          atualizarMusica: widget.atualizarMusica,
-          editarVersaoMusica: widget.editarVersaoMusica,
-          excluirMusica: widget.excluirMusica,
-          obterUltimoTomExecucao: widget.obterUltimoTomExecucao,
-          salvarUltimoTomExecucao: widget.salvarUltimoTomExecucao,
-          removerUltimoTomExecucao: widget.removerUltimoTomExecucao,
-          contextoListaCulto: contexto,
-          atualizarTomItemListaCulto: widget.atualizarTomItemListaCulto,
-          aoAlterarBiblioteca: widget.aoAlterarBiblioteca,
-          medicaoDesempenho: medicao,
-        ),
-      ),
-    );
-    if (excluida == true) widget.aoAlterarBiblioteca?.call();
+    await widget.abrirCifra(context, itens, indiceAtual);
     if (mounted) _recarregar();
   }
 
@@ -454,6 +491,7 @@ class _TelaSelecionarMusicas extends StatefulWidget {
     required this.consultaHistorico,
     required this.idMinistrante,
     required this.nomeMinistrante,
+    required this.recorte,
   });
 
   final ListarItensBiblioteca listarItensBiblioteca;
@@ -461,6 +499,7 @@ class _TelaSelecionarMusicas extends StatefulWidget {
   final Set<IdMusica> idsMusicasJaAdicionadas;
   final ConsultaHistoricoSeletorLista? consultaHistorico;
   final IdMinistrante? idMinistrante;
+  final RecorteHistoricoLista recorte;
   final String? nomeMinistrante;
 
   @override
@@ -474,6 +513,7 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
   final _selecionadas = <IdMusica>[];
   EnergiaMusica? _energia;
   Set<TagMusica> _tags = {};
+  _FiltroTempo _tempo = _FiltroTempo.qualquer;
 
   @override
   void initState() {
@@ -521,7 +561,7 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
     final id = widget.idMinistrante;
     if (id == null) return null;
     try {
-      return await widget.consultaHistorico?.consultar(id);
+      return await widget.consultaHistorico?.consultar(id, widget.recorte);
     } catch (_) {
       // A consulta histórica é informativa. A inclusão continua disponível.
       return null;
@@ -534,8 +574,24 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
   ) {
     final data = dados.ultimasUtilizacoes[musica.idMusica];
     final tom = dados.ultimosTons[musica.idVersaoPrincipal];
-    return 'Última utilização: ${data == null ? 'sem registro' : _formatarDataHistorico(data)}\n'
-        'Último tom desta versão: ${tom == null ? 'sem registro' : _formatarTomHistorico(tom)}';
+    final versao = musica.nomeVersaoPrincipal;
+    return '${data == null ? 'Sem uso datado' : 'Último uso · ${_formatarDataHistorico(data)}'}\n'
+        '${tom == null ? 'Sem tom registrado para $versao' : 'Último tom da versão $versao · ${_formatarTomHistorico(tom)}'}';
+  }
+
+  bool _passaFiltroTempo(
+    ItemBiblioteca musica,
+    HistoricoSeletorLista? historico,
+  ) {
+    if (historico == null || _tempo == _FiltroTempo.qualquer) return true;
+    if (_tempo == _FiltroTempo.naoUsada) {
+      return !historico.musicasComOcorrencia.contains(musica.idMusica);
+    }
+    final ultimoUso = historico.ultimasUtilizacoes[musica.idMusica];
+    if (ultimoUso == null) return false;
+    DateTime dia(DataCulto data) => DateTime.utc(data.ano, data.mes, data.dia);
+    final idade = dia(widget.recorte.ate).difference(dia(ultimoUso)).inDays;
+    return idade > (_tempo == _FiltroTempo.maisDe30 ? 30 : 60);
   }
 
   Future<void> _abrirFiltros(
@@ -636,7 +692,7 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
         }
         final (indice: indicePesquisa, :historico) = resultado.requireData;
         final contextoHistorico = widget.idMinistrante == null
-            ? 'Ministrante não informado'
+            ? 'Defina um Ministrante na Lista para filtrar por último uso'
             : historico == null
             ? 'Histórico indisponível'
             : 'Histórico de ${widget.nomeMinistrante ?? 'ministrante selecionado'}';
@@ -645,13 +701,16 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
             : _selecionadas
                   .where(historico.ultimasUtilizacoes.containsKey)
                   .length;
-        final musicas = indicePesquisa.filtrar(
-          ConsultaPesquisaMusicas(
-            texto: _pesquisa.text,
-            energia: _energia,
-            tags: _tags,
-          ),
-        );
+        final musicas = indicePesquisa
+            .filtrar(
+              ConsultaPesquisaMusicas(
+                texto: _pesquisa.text,
+                energia: _energia,
+                tags: _tags,
+              ),
+            )
+            .where((musica) => _passaFiltroTempo(musica, historico))
+            .toList();
         return Column(
           children: [
             Padding(
@@ -689,6 +748,38 @@ class _TelaSelecionarMusicasState extends State<_TelaSelecionarMusicas> {
                 historico != null && _selecionadas.isNotEmpty
                     ? '$contextoHistorico · $totalComHistorico de ${_selecionadas.length} selecionadas com histórico'
                     : contextoHistorico,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: DropdownButton<_FiltroTempo>(
+                isExpanded: true,
+                value: _tempo,
+                items: [
+                  const DropdownMenuItem(
+                    value: _FiltroTempo.qualquer,
+                    child: Text('Qualquer data'),
+                  ),
+                  DropdownMenuItem(
+                    value: _FiltroTempo.naoUsada,
+                    child: Text(
+                      'Ainda não usada por ${widget.nomeMinistrante ?? 'este Ministrante'}',
+                    ),
+                  ),
+                  const DropdownMenuItem(
+                    value: _FiltroTempo.maisDe30,
+                    child: Text('Há mais de 30 dias'),
+                  ),
+                  const DropdownMenuItem(
+                    value: _FiltroTempo.maisDe60,
+                    child: Text('Há mais de 60 dias'),
+                  ),
+                ],
+                onChanged: historico == null
+                    ? null
+                    : (valor) {
+                        if (valor != null) setState(() => _tempo = valor);
+                      },
               ),
             ),
             Expanded(
@@ -735,6 +826,8 @@ typedef _DadosSeletorMusicas = ({
   IndicePesquisaMusicas<ItemBiblioteca> indice,
   HistoricoSeletorLista? historico,
 });
+
+enum _FiltroTempo { qualquer, naoUsada, maisDe30, maisDe60 }
 
 String _formatarDataHistorico(DataCulto data) =>
     '${data.dia.toString().padLeft(2, '0')}/'
