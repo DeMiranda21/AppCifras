@@ -124,6 +124,7 @@ void main() {
     RepositorioTomExecucao? repositorioTomExecucao,
     RepositorioVersoesMusicas? repositorioVersoes,
     RepositorioOrigensSincronizadas? repositorioOrigens,
+    VoidCallback? aoAlterarBiblioteca,
     GeradorIdVersaoMusica? geradorIdVersao,
     ContextoNavegacaoListaCulto? contextoListaCulto,
     ControleTelaAtiva? controleTelaAtiva,
@@ -146,6 +147,8 @@ void main() {
                 contextoListaCulto?.itemAtual.idMusica ?? IdMusica('musica-1'),
             obterMusicaPorId: ObterMusicaPorId(repositorio),
             obterVersaoMusicaPorId: ObterVersaoMusicaPorId(versoesEdicao),
+            definirVersaoPrincipal: DefinirVersaoPrincipal(versoesEdicao),
+            aoAlterarBiblioteca: aoAlterarBiblioteca,
             listarVersoesMusica: repositorioVersoes == null
                 ? null
                 : ListarVersoesMusica(repositorioVersoes),
@@ -1327,6 +1330,109 @@ void main() {
     },
   );
 
+  testWidgets('promover a cópia na Lista mantém a cifra e o tom do item', (
+    tester,
+  ) async {
+    final original = musica('[C]Letra');
+    final oficial = original.versaoPrincipal;
+    final versoes = _RepositorioVersoesMemoria([oficial]);
+    final contexto = contextoDaLista(
+      [original],
+      indiceAtual: 0,
+      tons: [tom('F')],
+    );
+    await montarTelaComRepositorio(
+      tester,
+      _RepositorioMemoria(original),
+      repositorioVersoes: versoes,
+      repositorioOrigens: _OrigemOficial(oficial.id),
+      contextoListaCulto: contexto,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Editar música'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(2), 'D');
+    await tester.ensureVisible(find.text('Salvar alterações'));
+    await tester.tap(find.text('Salvar alterações'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Usar como versão principal'));
+    await tester.pump();
+    await tester.tap(find.text('Salvar versão'));
+    await tester.pumpAndSettle();
+
+    expect(versoes.versoes.last.principal, isTrue);
+    expect(contexto.itemAtual.idVersaoMusica, oficial.id);
+    expect(find.byTooltip('Biblioteca Oficial'), findsOneWidget);
+    expect(find.text('Tom: F'), findsOneWidget);
+    expect(find.byKey(const ValueKey('seletor-versoes-musica')), findsNothing);
+  });
+
+  testWidgets('promove a cópia aberta e permite voltar à principal oficial', (
+    tester,
+  ) async {
+    final original = musica('[C]Letra');
+    final oficial = original.versaoPrincipal;
+    final versoes = _RepositorioVersoesMemoria([oficial]);
+    var alteracoes = 0;
+    await montarTelaComRepositorio(
+      tester,
+      _RepositorioMemoria(original),
+      repositorioVersoes: versoes,
+      repositorioOrigens: _OrigemOficial(oficial.id),
+      aoAlterarBiblioteca: () => alteracoes++,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Editar música'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(2), 'D');
+    await tester.ensureVisible(find.text('Salvar alterações'));
+    await tester.tap(find.text('Salvar alterações'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Usar como versão principal'));
+    await tester.pump();
+    await tester.tap(find.text('Salvar versão'));
+    await tester.pumpAndSettle();
+    expect(versoes.versoes.last.principal, isTrue);
+    expect(
+      find.text('Versão: Grande é o Senhor — Versão Pessoal (Principal)'),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Biblioteca Oficial'), findsNothing);
+    expect(alteracoes, 1);
+
+    Future<void> promover(IdVersaoMusica id) async {
+      await tester.tap(find.byKey(const ValueKey('seletor-versoes-musica')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('acoes-versao-${id.valor}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Definir como principal'));
+      await tester.pumpAndSettle();
+    }
+
+    await promover(oficial.id);
+    expect(versoes.versoes.singleWhere((v) => v.principal).id, oficial.id);
+    expect(find.byTooltip('Biblioteca Oficial'), findsOneWidget);
+    expect(find.text('Tom: C'), findsOneWidget);
+    expect(alteracoes, 2);
+    await promover(versoes.versoes.last.id);
+    expect(find.byTooltip('Biblioteca Oficial'), findsNothing);
+    expect(find.text('Tom: D'), findsOneWidget);
+    expect(alteracoes, 3);
+    await tester.tap(find.byKey(const ValueKey('seletor-versoes-musica')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(ValueKey('selecionar-versao-${oficial.id.valor}')),
+    );
+    await tester.pumpAndSettle();
+    expect(alteracoes, 3);
+    expect(find.text('Versão: ${oficial.nome}'), findsOneWidget);
+    await promover(oficial.id);
+    expect(find.text('Versão: ${oficial.nome} (Principal)'), findsOneWidget);
+    expect(alteracoes, 4);
+  });
+
   for (final personalizar in [false, true]) {
     testWidgets(
       'edição oficial salva com nome ${personalizar ? 'editado' : 'sugerido'} e abre cópia local',
@@ -1369,6 +1475,7 @@ void main() {
         final nome = personalizar ? 'Ensaio' : sugestao;
         expect(versoes.versoes, hasLength(2));
         expect(versoes.versoes.first.tomOriginal, tom('C'));
+        expect(versoes.versoes.first.principal, isTrue);
         expect(versoes.versoes.last.nome, nome);
         expect(find.text('Versão: $nome'), findsOneWidget);
         expect(find.text('Tom: D'), findsOneWidget);
@@ -1655,7 +1762,19 @@ class _RepositorioVersoesMemoria implements RepositorioVersoesMusicas {
   Future<void> renomear(IdVersaoMusica id, String nome) async {}
 
   @override
-  Future<void> definirComoPrincipal(IdVersaoMusica id) async {}
+  Future<void> definirComoPrincipal(IdVersaoMusica id) async {
+    for (var i = 0; i < versoes.length; i++) {
+      final v = versoes[i];
+      versoes[i] = VersaoMusica(
+        id: v.id,
+        idMusica: v.idMusica,
+        nome: v.nome,
+        documento: v.documento,
+        principal: v.id == id,
+        arquivada: v.arquivada,
+      );
+    }
+  }
 
   @override
   Future<void> arquivar(IdVersaoMusica id) async {}

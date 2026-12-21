@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../aplicacao/casos_de_uso/classificacao_musica.dart';
+import '../../aplicacao/casos_de_uso/ciclo_vida_versoes_musicas.dart';
 import '../../aplicacao/casos_de_uso/editar_versao_musica.dart';
 import '../../aplicacao/casos_de_uso/listas_culto.dart';
 import '../../aplicacao/portas/consulta_historico_seletor_lista.dart';
@@ -37,6 +38,7 @@ class TelaBiblioteca extends StatefulWidget {
     required this.obterMusicaPorId,
     required this.atualizarMusica,
     required this.editarVersaoMusica,
+    this.definirVersaoPrincipal,
     required this.excluirMusica,
     this.obterUltimoTomExecucao,
     this.salvarUltimoTomExecucao,
@@ -75,6 +77,7 @@ class TelaBiblioteca extends StatefulWidget {
   final SalvarRascunhoChordPro salvarRascunhoChordPro;
   final ObterMusicaPorId obterMusicaPorId;
   final EditarVersaoMusica editarVersaoMusica;
+  final DefinirVersaoPrincipal? definirVersaoPrincipal;
   final AtualizarMusica atualizarMusica;
   final ExcluirMusica excluirMusica;
   final ObterUltimoTomExecucao? obterUltimoTomExecucao;
@@ -189,6 +192,7 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
           obterMusicaPorId: widget.obterMusicaPorId,
           atualizarMusica: widget.atualizarMusica,
           editarVersaoMusica: widget.editarVersaoMusica,
+          definirVersaoPrincipal: widget.definirVersaoPrincipal,
           excluirMusica: widget.excluirMusica,
           obterUltimoTomExecucao: widget.obterUltimoTomExecucao,
           salvarUltimoTomExecucao: widget.salvarUltimoTomExecucao,
@@ -262,6 +266,7 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
       obterMusicaPorId: widget.obterMusicaPorId,
       atualizarMusica: widget.atualizarMusica,
       editarVersaoMusica: widget.editarVersaoMusica,
+      definirVersaoPrincipal: widget.definirVersaoPrincipal,
       excluirMusica: widget.excluirMusica,
       obterUltimoTomExecucao: widget.obterUltimoTomExecucao,
       salvarUltimoTomExecucao: widget.salvarUltimoTomExecucao,

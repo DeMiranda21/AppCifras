@@ -134,10 +134,18 @@ O símbolo da Biblioteca Oficial identifica a origem da versão principal na
 Biblioteca e da versão aberta na cifra. Ao salvar alterações musicais de uma
 versão vinculada à Biblioteca Oficial, o app preserva a original e sugere
 “Título da música — Versão Pessoal” para a cópia local. O usuário pode
-confirmar o nome sem digitar ou editá-lo. A cópia pode ser editada e definida
-como principal, mas não retorna à publicação oficial. Atualizações externas
-preservam os IDs e as referências das Listas; uma alternativa já usada em
-Lista exige que o curador publique novo IdVersaoMusica em vez de sobrescrevê-la.
+confirmar o nome sem digitar ou editá-lo. A opção **Usar como versão principal**
+começa desmarcada. A cópia é local e não retorna à publicação oficial.
+
+No seletor da cifra aberta pela Biblioteca, tocar em uma versão apenas a abre.
+O menu de cada alternativa ativa oferece **Definir como principal**, inclusive
+para voltar à versão oficial. A escolha muda a abertura padrão, a letra
+pesquisável, o símbolo e o filtro de origem. As Listas existentes mantêm a
+versão e o tom de cada item, inclusive ao salvar uma cópia a partir da Lista.
+
+Atualizações externas preservam os IDs e as referências das Listas. Uma
+alternativa já usada em Lista exige que o curador publique novo IdVersaoMusica
+em vez de sobrescrevê-la.
 
 Quando um arquivo desaparece após uma enumeração completa, seu conteúdo local,
 último tom e referências são preservados e a origem passa a ausente. Reaparecer

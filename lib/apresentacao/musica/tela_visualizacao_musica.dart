@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../aplicacao/casos_de_uso/classificacao_musica.dart';
+import '../../aplicacao/casos_de_uso/ciclo_vida_versoes_musicas.dart';
 import '../../aplicacao/casos_de_uso/editar_versao_musica.dart';
 import '../../aplicacao/casos_de_uso/listas_culto.dart';
 import '../../aplicacao/portas/consulta_historico_cultos.dart';
@@ -42,6 +43,7 @@ class TelaVisualizacaoMusica extends StatefulWidget {
     this.criarVersaoMusica,
     required this.atualizarMusica,
     required this.editarVersaoMusica,
+    this.definirVersaoPrincipal,
     required this.excluirMusica,
     this.projetarMusicaParaVisualizacao,
     this.alterarTomExecucao,
@@ -66,6 +68,7 @@ class TelaVisualizacaoMusica extends StatefulWidget {
   final ListarVersoesMusica? listarVersoesMusica;
   final CriarVersaoMusica? criarVersaoMusica;
   final EditarVersaoMusica editarVersaoMusica;
+  final DefinirVersaoPrincipal? definirVersaoPrincipal;
   final AtualizarMusica atualizarMusica;
   final ObterClassificacaoMusica? obterClassificacaoMusica;
   final SalvarClassificacaoMusica? salvarClassificacaoMusica;
@@ -110,6 +113,7 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
   Offset? _inicioDoSwipe;
   var _gestoPossuiMultiplosPonteiros = false;
   var _excluindo = false;
+  var _alterandoVersao = false;
   String? _erroExclusao;
   var _conclusaoMedicaoAgendada = false;
 
@@ -167,6 +171,7 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
           versao: versao,
           aoSalvarVersao: (salva) => idSalvo = salva.id,
           editarVersaoMusica: widget.editarVersaoMusica,
+          definirVersaoPrincipal: widget.definirVersaoPrincipal,
           obterClassificacaoMusica: widget.obterClassificacaoMusica,
           salvarClassificacaoMusica: widget.salvarClassificacaoMusica,
           textoParaLocalizacao: textoParaLocalizacao,
@@ -409,9 +414,23 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
                 key: ValueKey('selecionar-versao-${versao.id.valor}'),
                 title: Text(versao.nome),
                 subtitle: versao.principal ? const Text('Principal') : null,
-                trailing: versao.id == versaoAtual.id
+                leading: versao.id == versaoAtual.id
                     ? const Icon(Icons.check)
                     : null,
+                trailing:
+                    versao.principal || widget.definirVersaoPrincipal == null
+                    ? null
+                    : PopupMenuButton<IdVersaoMusica>(
+                        key: ValueKey('acoes-versao-${versao.id.valor}'),
+                        tooltip: 'Opções de ${versao.nome}',
+                        onSelected: (id) => Navigator.of(context).pop(id),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                            value: versao.id,
+                            child: const Text('Definir como principal'),
+                          ),
+                        ],
+                      ),
                 selected: versao.id == versaoAtual.id,
                 onTap: () => Navigator.of(context).pop(versao),
               ),
@@ -431,6 +450,28 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
     }
     if (resultado is VersaoMusica) {
       _selecionarVersao(resultado.id);
+    } else if (resultado is IdVersaoMusica) {
+      setState(() => _alterandoVersao = true);
+      try {
+        await widget.definirVersaoPrincipal!.executar(resultado);
+        if (!mounted) return;
+        widget.aoAlterarBiblioteca?.call();
+        if (resultado == versaoAtual.id) {
+          setState(() => _dadosVisualizacao = _carregarDadosVisualizacao());
+        } else {
+          _selecionarVersao(resultado);
+        }
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Não foi possível definir a versão principal.'),
+            ),
+          );
+        }
+      } finally {
+        if (mounted) setState(() => _alterandoVersao = false);
+      }
     } else if (resultado is _CriarVersao) {
       await _criarVersao(versaoAtual);
     }
@@ -698,7 +739,10 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
           sucesso: !resultado.hasError && musica != null,
         );
       }
-      return tela;
+      return PopScope<bool>(
+        canPop: !_alterandoVersao,
+        child: AbsorbPointer(absorbing: _alterandoVersao, child: tela),
+      );
     },
   );
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../aplicacao/casos_de_uso/ciclo_vida_versoes_musicas.dart';
 import '../../aplicacao/casos_de_uso/editar_versao_musica.dart';
 import '../../aplicacao/casos_de_uso/listas_culto.dart';
 import '../../aplicacao/portas/consulta_historico_seletor_lista.dart';
@@ -45,6 +46,7 @@ class TelaListasCulto extends StatefulWidget {
     required this.obterMusicaPorId,
     required this.atualizarMusica,
     required this.editarVersaoMusica,
+    this.definirVersaoPrincipal,
     required this.excluirMusica,
     this.obterUltimoTomExecucao,
     this.salvarUltimoTomExecucao,
@@ -75,6 +77,7 @@ class TelaListasCulto extends StatefulWidget {
   final ListarClassificacoesMusicas? listarClassificacoesMusicas;
   final ObterMusicaPorId obterMusicaPorId;
   final EditarVersaoMusica editarVersaoMusica;
+  final DefinirVersaoPrincipal? definirVersaoPrincipal;
   final AtualizarMusica atualizarMusica;
   final ExcluirMusica excluirMusica;
   final ObterUltimoTomExecucao? obterUltimoTomExecucao;
@@ -119,6 +122,7 @@ class TelaListasCulto extends StatefulWidget {
     obterMusicaPorId: obterMusicaPorId,
     atualizarMusica: atualizarMusica,
     editarVersaoMusica: editarVersaoMusica,
+    definirVersaoPrincipal: definirVersaoPrincipal,
     excluirMusica: excluirMusica,
     obterUltimoTomExecucao: obterUltimoTomExecucao,
     salvarUltimoTomExecucao: salvarUltimoTomExecucao,

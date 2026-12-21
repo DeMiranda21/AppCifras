@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../aplicacao/casos_de_uso/classificacao_musica.dart';
+import '../../aplicacao/casos_de_uso/ciclo_vida_versoes_musicas.dart';
 import '../../aplicacao/casos_de_uso/editar_versao_musica.dart';
 import '../../aplicacao/edicao/criar_secao_chordpro.dart';
 import '../../aplicacao/edicao/dividir_bloco_chordpro.dart';
@@ -37,6 +38,7 @@ class TelaEdicaoMusica extends StatefulWidget {
     required this.versao,
     this.aoSalvarVersao,
     required this.editarVersaoMusica,
+    this.definirVersaoPrincipal,
     this.obterClassificacaoMusica,
     this.salvarClassificacaoMusica,
     this.textoParaLocalizacao,
@@ -46,6 +48,7 @@ class TelaEdicaoMusica extends StatefulWidget {
   final VersaoMusica versao;
   final Musica musica;
   final EditarVersaoMusica editarVersaoMusica;
+  final DefinirVersaoPrincipal? definirVersaoPrincipal;
   final ObterClassificacaoMusica? obterClassificacaoMusica;
   final SalvarClassificacaoMusica? salvarClassificacaoMusica;
   final String? textoParaLocalizacao;
@@ -86,7 +89,7 @@ class _TelaEdicaoMusicaState extends State<TelaEdicaoMusica> {
   String? _erroTom;
   String? _erroGeral;
   final _estadoSalvamento = EstadoSalvamentoEdicaoVersao();
-  String? _nomeNovaVersao;
+  ({String nome, bool principal})? _novaVersao;
   AcaoEdicaoConteudoVersao? _acaoEdicaoConteudo;
 
   @override
@@ -757,19 +760,39 @@ class _TelaEdicaoMusicaState extends State<TelaEdicaoMusica> {
         ),
       );
 
-  Future<String?> _pedirNomeNovaVersao(String sugestao) => showDialog<String>(
+  Future<({String nome, bool principal})?> _pedirNomeNovaVersao(
+    String sugestao,
+  ) => showDialog<({String nome, bool principal})>(
     context: context,
     builder: (context) {
       var nome = sugestao;
+      var principal = false;
       return StatefulBuilder(
         builder: (context, atualizar) => AlertDialog(
+          scrollable: true,
           title: const Text('Salvar como nova versão'),
-          content: TextFormField(
-            key: const ValueKey('nome-nova-versao-edicao'),
-            initialValue: sugestao,
-            autofocus: sugestao.isEmpty,
-            decoration: const InputDecoration(labelText: 'Nome da versão'),
-            onChanged: (valor) => atualizar(() => nome = valor.trim()),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                key: const ValueKey('nome-nova-versao-edicao'),
+                initialValue: sugestao,
+                autofocus: sugestao.isEmpty,
+                decoration: const InputDecoration(labelText: 'Nome da versão'),
+                onChanged: (valor) => atualizar(() => nome = valor.trim()),
+              ),
+              if (sugestao.isNotEmpty && widget.definirVersaoPrincipal != null)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Usar como versão principal'),
+                  subtitle: const Text(
+                    'Abrir por padrão na Biblioteca. As Listas atuais mantêm suas versões.',
+                  ),
+                  value: principal,
+                  onChanged: (valor) =>
+                      atualizar(() => principal = valor ?? false),
+                ),
+            ],
           ),
           actions: [
             TextButton(
@@ -779,7 +802,10 @@ class _TelaEdicaoMusicaState extends State<TelaEdicaoMusica> {
             FilledButton(
               onPressed: nome.isEmpty
                   ? null
-                  : () => Navigator.pop(context, nome),
+                  : () => Navigator.pop(context, (
+                      nome: nome,
+                      principal: principal,
+                    )),
               child: const Text('Salvar versão'),
             ),
           ],
@@ -829,25 +855,24 @@ class _TelaEdicaoMusicaState extends State<TelaEdicaoMusica> {
           }
         }
         if (_acaoEdicaoConteudo == AcaoEdicaoConteudoVersao.criarNovaVersao &&
-            _nomeNovaVersao == null) {
-          final nome = await _pedirNomeNovaVersao(
+            _novaVersao == null) {
+          _novaVersao = await _pedirNomeNovaVersao(
             decisao.sincronizada
                 ? '${_titulo.text.trim()} — Versão Pessoal'
                 : '',
           );
           if (!mounted) return;
-          if (nome == null) {
+          if (_novaVersao == null) {
             _acaoEdicaoConteudo = null;
             setState(() => _salvando = false);
             return;
           }
-          _nomeNovaVersao = nome;
         }
       }
       final salva = await editar.executar(
         origem: origem,
         editada: editada,
-        nomeNovaVersao: _nomeNovaVersao,
+        nomeNovaVersao: _novaVersao?.nome,
         acaoConteudo: _acaoEdicaoConteudo,
         estadoSalvamento: _estadoSalvamento,
       );
@@ -856,6 +881,21 @@ class _TelaEdicaoMusicaState extends State<TelaEdicaoMusica> {
         energia: _energia,
         tags: _tags,
       );
+      if (_novaVersao?.principal == true && salva.id != origem.id) {
+        try {
+          await widget.definirVersaoPrincipal!.executar(salva.id);
+        } catch (_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Versão salva. Não foi possível defini-la como principal. Tente pelo seletor de versões.',
+                ),
+              ),
+            );
+          }
+        }
+      }
       widget.aoSalvarVersao?.call(salva);
       if (mounted) _sairPermitindoPop(true);
     } on RascunhoNaoPodeSerFinalizado catch (erro) {

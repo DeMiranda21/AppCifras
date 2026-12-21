@@ -161,6 +161,52 @@ void main() {
     expect(await oficial(), isFalse);
   });
 
+  test(
+    'trocar a principal atualiza busca e origem sem mover a Lista ou seu tom',
+    () async {
+      await vincular(EstadoOrigemSincronizada.presente);
+      await banco.inserirListaCulto(id: 'lista', nome: 'Culto');
+      await banco.inserirItemListaCulto(
+        id: 'item',
+        idLista: 'lista',
+        idMusica: principal.idMusica.valor,
+        idVersaoMusica: principal.id.valor,
+        posicao: 0,
+        tom: 'F',
+      );
+      final pessoal = await editar.executar(
+        origem: principal,
+        editada: alterada(principal),
+        nomeNovaVersao: 'Pessoal',
+      );
+      final definir = DefinirVersaoPrincipal(musicas);
+      for (final alvo in [pessoal, principal]) {
+        await definir.executar(alvo.id);
+        final reaberta = (await musicas.obterPorId(principal.idMusica))!;
+        expect(reaberta.versaoPrincipal.id, alvo.id);
+        final item = (await musicas.listarItensBiblioteca()).single;
+        expect(item.idVersaoPrincipal, alvo.id);
+        expect(item.versaoPrincipalOficial, alvo.id == principal.id);
+        expect(
+          item.textoNormalizado,
+          contains(alvo.id == principal.id ? 'original' : 'alterada'),
+        );
+        expect(
+          item.textoNormalizado,
+          isNot(contains(alvo.id == principal.id ? 'alterada' : 'original')),
+        );
+        final registro = await banco
+            .customSelect('SELECT * FROM itens_lista_culto')
+            .getSingle();
+        expect(registro.read<String>('id_versao_musica'), principal.id.valor);
+        expect(registro.read<String>('tom'), 'F');
+        expect(
+          await armazenamento.obter(principal.id),
+          principal.documento.conteudoOriginal,
+        );
+      }
+    },
+  );
   test('versão local mantém sobrescrita C2 e classificação local', () async {
     final local = await criar.executar(origem: principal, nome: 'Local');
     final resultado = await editar.executar(
