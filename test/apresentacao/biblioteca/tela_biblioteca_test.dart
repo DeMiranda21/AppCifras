@@ -596,6 +596,106 @@ void main() {
   });
 
   testWidgets(
+    'origem combina com a busca, energia e tags sem reler a Biblioteca',
+    (tester) async {
+      final consulta = _ConsultaBibliotecaFake([]);
+      final classificacao = _RepositorioClassificacaoFake();
+      void incluir(
+        String titulo, {
+        bool oficial = false,
+        EnergiaMusica energia = EnergiaMusica.calma,
+        String tag = 'Ceia',
+      }) {
+        final id = IdMusica(titulo);
+        consulta.itens.add(
+          ItemBiblioteca(
+            idMusica: id,
+            idVersaoPrincipal: IdVersaoMusica(titulo),
+            versaoPrincipalOficial: oficial,
+            titulo: titulo,
+            artista: 'Artista',
+            conteudoVisivel: 'Letra',
+            tituloNormalizado: titulo.toLowerCase(),
+            textoNormalizado: '${titulo.toLowerCase()} artista letra',
+          ),
+        );
+        classificacao.dados[id] = ClassificacaoMusica(
+          energia: energia,
+          tags: [TagMusica(tag)],
+        );
+      }
+
+      incluir('Paz', oficial: true);
+      incluir('Luz');
+      incluir('Paz A');
+      incluir('Paz B', tag: 'Louvor');
+      incluir('Paz C', energia: EnergiaMusica.animada);
+      await montar(
+        tester,
+        _RepositorioFake(),
+        classificacao: classificacao,
+        listarItensBiblioteca: ListarItensBiblioteca(consulta),
+        atualizarBibliotecaOficial: () async {
+          incluir('Paz D', oficial: true);
+          return resultadoAtualizacao(adicionadas: 1);
+        },
+      );
+      await tester.pumpAndSettle();
+      Future<void> tocar(String chave) async {
+        final alvo = find.byKey(ValueKey(chave));
+        await tester.ensureVisible(alvo);
+        await tester.tap(alvo);
+        await tester.pumpAndSettle();
+      }
+
+      expect(titulosDaLista(tester), ['Luz', 'Paz', 'Paz A', 'Paz B', 'Paz C']);
+      await tocar('abrir-filtros-biblioteca');
+      await tocar('filtro-origem-local');
+      await tocar('aplicar-filtros-biblioteca');
+      expect(titulosDaLista(tester), ['Luz', 'Paz A', 'Paz B', 'Paz C']);
+      expect(find.byTooltip('1 filtro ativo'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'paz');
+      await tester.pumpAndSettle();
+      await tocar('abrir-filtros-biblioteca');
+      await tocar('filtro-energia-calma');
+      await tocar('filtro-tag-ceia');
+      await tocar('aplicar-filtros-biblioteca');
+      expect(titulosDaLista(tester), ['Paz A']);
+      expect(find.byTooltip('3 filtros ativos'), findsOneWidget);
+
+      await tocar('abrir-filtros-biblioteca');
+      await tocar('filtro-origem-oficial');
+      await tocar('aplicar-filtros-biblioteca');
+      expect(titulosDaLista(tester), ['Paz']);
+      expect(consulta.listagens, 1);
+
+      await tocar('atualizar-biblioteca');
+      await tester.tap(find.widgetWithText(TextButton, 'Fechar'));
+      await tester.pumpAndSettle();
+      expect(titulosDaLista(tester), ['Paz', 'Paz D']);
+      await tocar('abrir-filtros-biblioteca');
+      await tocar('filtro-origem-local');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(titulosDaLista(tester), ['Paz', 'Paz D']);
+
+      await tocar('abrir-filtros-biblioteca');
+      await tocar('limpar-filtros-biblioteca');
+      await tocar('aplicar-filtros-biblioteca');
+      expect(find.byTooltip('Filtros'), findsOneWidget);
+      expect(titulosDaLista(tester), [
+        'Paz',
+        'Paz A',
+        'Paz B',
+        'Paz C',
+        'Paz D',
+      ]);
+      expect(consulta.listagens, 2);
+    },
+  );
+
+  testWidgets(
     'combina texto, energia e tags sem recarregar a Biblioteca por filtro',
     (tester) async {
       final repositorio = _RepositorioFake();

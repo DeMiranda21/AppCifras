@@ -28,7 +28,11 @@ válida tem título, artista, tom original e conteúdo musical. O usuário cadas
 por texto/colagem, importa ChordPro, edita, exclui com confirmação e pesquisa
 por título, artista ou conteúdo visível da letra. Resultados encontrados na
 letra podem exibir uma linha correspondente. A pesquisa pode ser combinada com
-filtros locais de energia e tags.
+filtros de origem, energia e tags. **Origem** começa em **Todas** e permite
+selecionar **Biblioteca Oficial** ou **Músicas locais**. A origem segue o
+vínculo da versão principal, como o símbolo na Biblioteca. Criar uma versão
+pessoal alternativa mantém a música no grupo da principal. **Limpar filtros**
+restaura todas as origens e preserva o texto da pesquisa.
 
 Quando há texto de pesquisa, os resultados devem priorizar, nesta ordem:
 título exatamente igual ao termo, título iniciado pelo termo, título contendo

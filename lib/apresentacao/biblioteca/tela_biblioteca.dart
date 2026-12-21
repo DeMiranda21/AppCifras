@@ -117,6 +117,7 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
   static const _pesquisaMusicas = ServicoPesquisaMusicas();
   late Future<_ResultadoCarregamentoBiblioteca> _indiceMusicas;
   final _pesquisa = TextEditingController();
+  _OrigemBiblioteca _origem = _OrigemBiblioteca.todas;
   EnergiaMusica? _energia;
   Set<TagMusica> _tagsSelecionadas = {};
   EstadoBibliotecaOficial? _estadoBibliotecaOficial;
@@ -452,13 +453,22 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
               if (indice.isEmpty) {
                 return const _EstadoBibliotecaVazia();
               }
-              final resultados = indice.pesquisar(
+              final encontrados = indice.pesquisar(
                 ConsultaPesquisaMusicas(
                   texto: _pesquisa.text,
                   energia: _energia,
                   tags: _tagsSelecionadas,
                 ),
               );
+              final resultados = _origem == _OrigemBiblioteca.todas
+                  ? encontrados
+                  : encontrados
+                        .where(
+                          (resultado) =>
+                              resultado.musica.versaoPrincipalOficial ==
+                              (_origem == _OrigemBiblioteca.oficial),
+                        )
+                        .toList(growable: false);
               return Column(
                 children: [
                   Padding(
@@ -524,24 +534,28 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
   );
 
   int get _quantidadeFiltrosAtivos =>
-      (_energia == null ? 0 : 1) + _tagsSelecionadas.length;
+      (_origem == _OrigemBiblioteca.todas ? 0 : 1) +
+      (_energia == null ? 0 : 1) +
+      _tagsSelecionadas.length;
 
   Future<void> _abrirFiltros(
     IndicePesquisaMusicas<ItemBiblioteca> indice,
   ) async {
-    final consulta = await showModalBottomSheet<ConsultaPesquisaMusicas>(
+    final filtros = await showModalBottomSheet<_FiltrosBiblioteca>(
       context: context,
       isScrollControlled: true,
       builder: (context) => _FolhaFiltrosBiblioteca(
+        origemInicial: _origem,
         energiaInicial: _energia,
         tagsDisponiveis: indice.tagsDisponiveis,
         tagsSelecionadasIniciais: _tagsSelecionadas,
       ),
     );
-    if (consulta != null && mounted) {
+    if (filtros != null && mounted) {
       setState(() {
-        _energia = consulta.energia;
-        _tagsSelecionadas = consulta.tags;
+        _origem = filtros.origem;
+        _energia = filtros.energia;
+        _tagsSelecionadas = filtros.tags;
       });
     }
   }
@@ -778,9 +792,11 @@ class _BotaoFiltrosBiblioteca extends StatelessWidget {
   Widget build(BuildContext context) {
     final botao = IconButton(
       key: const ValueKey('abrir-filtros-biblioteca'),
-      tooltip: quantidadeAtiva == 0
-          ? 'Filtros'
-          : '$quantidadeAtiva filtros ativos',
+      tooltip: switch (quantidadeAtiva) {
+        0 => 'Filtros',
+        1 => '1 filtro ativo',
+        _ => '$quantidadeAtiva filtros ativos',
+      },
       icon: const Icon(Icons.tune),
       onPressed: aoAbrir,
     );
@@ -793,13 +809,30 @@ class _BotaoFiltrosBiblioteca extends StatelessWidget {
   }
 }
 
+enum _OrigemBiblioteca {
+  todas('Todas'),
+  oficial('Biblioteca Oficial'),
+  local('Músicas locais');
+
+  const _OrigemBiblioteca(this.rotulo);
+  final String rotulo;
+}
+
+typedef _FiltrosBiblioteca = ({
+  _OrigemBiblioteca origem,
+  EnergiaMusica? energia,
+  Set<TagMusica> tags,
+});
+
 class _FolhaFiltrosBiblioteca extends StatefulWidget {
   const _FolhaFiltrosBiblioteca({
+    required this.origemInicial,
     required this.energiaInicial,
     required this.tagsDisponiveis,
     required this.tagsSelecionadasIniciais,
   });
 
+  final _OrigemBiblioteca origemInicial;
   final EnergiaMusica? energiaInicial;
   final List<TagMusica> tagsDisponiveis;
   final Set<TagMusica> tagsSelecionadasIniciais;
@@ -810,10 +843,12 @@ class _FolhaFiltrosBiblioteca extends StatefulWidget {
 }
 
 class _FolhaFiltrosBibliotecaState extends State<_FolhaFiltrosBiblioteca> {
+  late _OrigemBiblioteca _origem = widget.origemInicial;
   late EnergiaMusica? _energia = widget.energiaInicial;
   late Set<TagMusica> _tags = {...widget.tagsSelecionadasIniciais};
 
   void _limpar() => setState(() {
+    _origem = _OrigemBiblioteca.todas;
     _energia = null;
     _tags = {};
   });
@@ -836,6 +871,22 @@ class _FolhaFiltrosBibliotecaState extends State<_FolhaFiltrosBiblioteca> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('Filtros', style: TextStyle(fontSize: 20)),
+            const SizedBox(height: 20),
+            const Text('ORIGEM'),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final origem in _OrigemBiblioteca.values)
+                  ChoiceChip(
+                    key: ValueKey('filtro-origem-${origem.name}'),
+                    label: Text(origem.rotulo),
+                    selected: _origem == origem,
+                    onSelected: (_) => setState(() => _origem = origem),
+                  ),
+              ],
+            ),
             const SizedBox(height: 20),
             const Text('ENERGIA'),
             const SizedBox(height: 8),
@@ -890,9 +941,8 @@ class _FolhaFiltrosBibliotecaState extends State<_FolhaFiltrosBiblioteca> {
                 const SizedBox(width: 8),
                 FilledButton(
                   key: const ValueKey('aplicar-filtros-biblioteca'),
-                  onPressed: () => Navigator.of(context).pop(
-                    ConsultaPesquisaMusicas(energia: _energia, tags: _tags),
-                  ),
+                  onPressed: () => Navigator.of(context)
+                      .pop((origem: _origem, energia: _energia, tags: _tags)),
                   child: const Text('Aplicar'),
                 ),
               ],
