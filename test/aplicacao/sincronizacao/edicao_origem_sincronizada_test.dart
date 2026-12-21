@@ -146,6 +146,21 @@ void main() {
     );
   }
 
+  test('indicador da Biblioteca acompanha o vínculo da principal', () async {
+    Future<bool> oficial() async =>
+        (await musicas.listarItensBiblioteca()).single.versaoPrincipalOficial;
+
+    expect(await oficial(), isFalse);
+    await vincular(EstadoOrigemSincronizada.presente);
+    expect(await oficial(), isTrue);
+    await sincronizacao.marcarAusente(principal.id);
+    expect(await oficial(), isTrue);
+    final pessoal = await criar.executar(origem: principal, nome: 'Pessoal');
+    expect(await oficial(), isTrue);
+    await musicas.definirComoPrincipal(pessoal.id);
+    expect(await oficial(), isFalse);
+  });
+
   test('versão local mantém sobrescrita C2 e classificação local', () async {
     final local = await criar.executar(origem: principal, nome: 'Local');
     final resultado = await editar.executar(

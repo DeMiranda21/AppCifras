@@ -9,12 +9,14 @@ import 'package:appcifras/aplicacao/casos_de_uso/tom_execucao.dart';
 import 'package:appcifras/aplicacao/casos_de_uso/versoes_musicas.dart';
 import 'package:appcifras/aplicacao/diagnostico/medicao_desempenho_visualizacao.dart';
 import 'package:appcifras/aplicacao/portas/gerador_id_versao_musica.dart';
+import 'package:appcifras/aplicacao/portas/repositorio_sincronizacao.dart';
 import 'package:appcifras/aplicacao/portas/repositorio_tom_execucao.dart';
 import 'package:appcifras/apresentacao/musica/contexto_navegacao_lista_culto.dart';
 import 'package:appcifras/apresentacao/musica/controle_tela_ativa.dart';
 import 'package:appcifras/apresentacao/musica/tela_visualizacao_musica.dart';
 import 'package:appcifras/dominio/chordpro/documento_chordpro.dart';
 import 'package:appcifras/dominio/entidades/musica.dart';
+import 'package:appcifras/dominio/entidades/origem_sincronizada_versao.dart';
 import 'package:appcifras/dominio/entidades/versao_musica.dart';
 import 'package:appcifras/dominio/entidades/item_lista_culto.dart';
 import 'package:appcifras/dominio/objetos_de_valor/id_item_lista_culto.dart';
@@ -121,6 +123,7 @@ void main() {
     TextScaler? textScaler,
     RepositorioTomExecucao? repositorioTomExecucao,
     RepositorioVersoesMusicas? repositorioVersoes,
+    RepositorioOrigensSincronizadas? repositorioOrigens,
     GeradorIdVersaoMusica? geradorIdVersao,
     ContextoNavegacaoListaCulto? contextoListaCulto,
     ControleTelaAtiva? controleTelaAtiva,
@@ -162,7 +165,11 @@ void main() {
                     geradorIdVersao ??
                     _GeradorIdVersaoFake(IdVersaoMusica('nova-edicao')),
               ),
-              avaliarPolitica: AvaliarPoliticaEdicaoVersao(versoesEdicao),
+              avaliarPolitica: AvaliarPoliticaEdicaoVersao(
+                versoesEdicao,
+                repositorioOrigens: repositorioOrigens,
+              ),
+              repositorioOrigens: repositorioOrigens,
             ),
             atualizarMusica: AtualizarMusica(
               repositorio: repositorio,
@@ -1320,6 +1327,65 @@ void main() {
     },
   );
 
+  for (final personalizar in [false, true]) {
+    testWidgets(
+      'edição oficial salva com nome ${personalizar ? 'editado' : 'sugerido'} e abre cópia local',
+      (tester) async {
+        final original = musica('[C]Letra');
+        final principal = original.versaoPrincipal;
+        final versoes = _RepositorioVersoesMemoria([principal]);
+        await montarTelaComRepositorio(
+          tester,
+          _RepositorioMemoria(original),
+          repositorioVersoes: versoes,
+          repositorioOrigens: _OrigemOficial(principal.id),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Biblioteca Oficial'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Editar música'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField).at(2), 'D');
+        await tester.ensureVisible(find.text('Salvar alterações'));
+        await tester.tap(find.text('Salvar alterações'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        const sugestao = 'Grande é o Senhor — Versão Pessoal';
+        final campo = find.byKey(const ValueKey('nome-nova-versao-edicao'));
+        final salvar = find.widgetWithText(FilledButton, 'Salvar versão');
+        expect(find.text(sugestao), findsOneWidget);
+        expect(tester.testTextInput.isVisible, isFalse);
+        if (personalizar) {
+          await tester.enterText(campo, '  ');
+          await tester.pump();
+          expect(tester.widget<FilledButton>(salvar).onPressed, isNull);
+          await tester.enterText(campo, '  Ensaio  ');
+          await tester.pump();
+        }
+        await tester.tap(salvar);
+        await tester.pumpAndSettle();
+
+        final nome = personalizar ? 'Ensaio' : sugestao;
+        expect(versoes.versoes, hasLength(2));
+        expect(versoes.versoes.first.tomOriginal, tom('C'));
+        expect(versoes.versoes.last.nome, nome);
+        expect(find.text('Versão: $nome'), findsOneWidget);
+        expect(find.text('Tom: D'), findsOneWidget);
+        expect(find.byTooltip('Biblioteca Oficial'), findsNothing);
+
+        await tester.tap(find.byKey(const ValueKey('seletor-versoes-musica')));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(ValueKey('selecionar-versao-${principal.id.valor}')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Biblioteca Oficial'), findsOneWidget);
+        expect(find.text('Tom: C'), findsOneWidget);
+      },
+    );
+  }
+
   testWidgets('abre nova versão editada sem alterar o tom da principal', (
     tester,
   ) async {
@@ -1343,6 +1409,15 @@ void main() {
     await tester.tap(find.text('Salvar como nova versão'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Grande é o Senhor — Versão Pessoal'), findsNothing);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Salvar versão'),
+          )
+          .onPressed,
+      isNull,
+    );
 
     await tester.enterText(
       find.byKey(const ValueKey('nome-nova-versao-edicao')),
@@ -1522,6 +1597,23 @@ class _RepositorioListasTomFake implements RepositorioListasCulto {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _OrigemOficial extends Fake implements RepositorioOrigensSincronizadas {
+  _OrigemOficial(this.idOficial);
+
+  final IdVersaoMusica idOficial;
+
+  @override
+  Future<OrigemSincronizadaVersao?> obterPorVersao(IdVersaoMusica id) async =>
+      id != idOficial
+      ? null
+      : OrigemSincronizadaVersao(
+          idVersaoMusica: id,
+          localizadorExterno: 'oficial.cho',
+          hashSha256: 'a' * 64,
+          estado: EstadoOrigemSincronizada.presente,
+        );
 }
 
 class _RepositorioVersoesMemoria implements RepositorioVersoesMusicas {

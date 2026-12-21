@@ -13,7 +13,7 @@ class PoliticaEdicaoVersao {
     if (sincronizada) {
       return const DecisaoEdicaoVersao({
         AcaoEdicaoConteudoVersao.criarNovaVersao,
-      });
+      }, sincronizada: true);
     }
     if (versao.principal) {
       return const DecisaoEdicaoVersao({
@@ -30,9 +30,10 @@ class PoliticaEdicaoVersao {
 }
 
 class DecisaoEdicaoVersao {
-  const DecisaoEdicaoVersao(this._acoesConteudo);
+  const DecisaoEdicaoVersao(this._acoesConteudo, {this.sincronizada = false});
 
   final Set<AcaoEdicaoConteudoVersao> _acoesConteudo;
+  final bool sincronizada;
 
   bool permite(AcaoEdicaoConteudoVersao acao) => _acoesConteudo.contains(acao);
 

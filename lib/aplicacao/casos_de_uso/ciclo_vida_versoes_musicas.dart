@@ -13,12 +13,16 @@ class AvaliarPoliticaEdicaoVersao {
   final RepositorioVersoesMusicas _repositorio;
   final RepositorioOrigensSincronizadas? repositorioOrigens;
   final PoliticaEdicaoVersao politica;
+
+  Future<bool> ehOficial(IdVersaoMusica id) async =>
+      await repositorioOrigens?.obterPorVersao(id) != null;
+
   Future<DecisaoEdicaoVersao> executar(VersaoMusica versao) async {
-    final origem = await repositorioOrigens?.obterPorVersao(versao.id);
+    final oficial = await ehOficial(versao.id);
     return politica.decidir(
       versao: versao,
       usadaEmLista: await _repositorio.estaUsadaEmLista(versao.id),
-      sincronizada: origem != null,
+      sincronizada: oficial,
     );
   }
 }

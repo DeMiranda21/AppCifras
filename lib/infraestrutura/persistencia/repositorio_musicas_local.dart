@@ -423,6 +423,7 @@ class RepositorioMusicasLocal
           idMusica: IdMusica(registro.idMusica),
           idVersaoPrincipal: IdVersaoMusica(registro.idVersaoPrincipal!),
           nomeVersaoPrincipal: registro.nomeVersaoPrincipal ?? 'Principal',
+          versaoPrincipalOficial: registro.versaoPrincipalOficial,
           titulo: registro.titulo,
           artista: registro.artista,
           conteudoVisivel:

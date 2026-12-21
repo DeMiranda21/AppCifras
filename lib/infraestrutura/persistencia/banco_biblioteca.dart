@@ -41,6 +41,7 @@ class RegistroItemBiblioteca {
     required this.idMusica,
     required this.idVersaoPrincipal,
     required this.nomeVersaoPrincipal,
+    required this.versaoPrincipalOficial,
     required this.titulo,
     required this.artista,
     required this.conteudoVisivel,
@@ -51,6 +52,7 @@ class RegistroItemBiblioteca {
   final String idMusica;
   final String? idVersaoPrincipal;
   final String? nomeVersaoPrincipal;
+  final bool versaoPrincipalOficial;
   final String titulo;
   final String artista;
   final String? conteudoVisivel;
@@ -359,13 +361,20 @@ class BancoBiblioteca extends _$BancoBiblioteca {
     final linhas = await customSelect(
       'SELECT m.id, m.titulo, m.artista, v.id AS id_versao_principal, '
       'v.nome AS nome_versao_principal, '
+      'o.id_versao_musica IS NOT NULL AS versao_principal_oficial, '
       'p.conteudo_visivel, p.titulo_normalizado, p.texto_normalizado '
       'FROM indice_musicas m '
       'LEFT JOIN versoes_musicas v '
       'ON v.id_musica = m.id AND v.principal = 1 '
+      'LEFT JOIN origens_sincronizadas_versoes o ON o.id_versao_musica = v.id '
       'LEFT JOIN indices_pesquisa_musicas p '
       'ON p.id_musica = m.id AND p.id_versao_musica = v.id',
-      readsFrom: {indiceMusicas, versoesMusicas, indicesPesquisaMusicas},
+      readsFrom: {
+        indiceMusicas,
+        versoesMusicas,
+        origensSincronizadasVersoes,
+        indicesPesquisaMusicas,
+      },
     ).get();
     return [
       for (final linha in linhas)
@@ -375,6 +384,7 @@ class BancoBiblioteca extends _$BancoBiblioteca {
           nomeVersaoPrincipal: linha.readNullable<String>(
             'nome_versao_principal',
           ),
+          versaoPrincipalOficial: linha.read<bool>('versao_principal_oficial'),
           titulo: linha.read<String>('titulo'),
           artista: linha.read<String>('artista'),
           conteudoVisivel: linha.readNullable<String>('conteudo_visivel'),

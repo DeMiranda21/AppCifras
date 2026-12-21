@@ -126,9 +126,12 @@ caminho, título e rótulo da versão não são identidade. Arquivos inválidos,
 duplicidades e grupos inconsistentes são informados sem impedir Músicas
 independentes.
 
-Versões sincronizadas presentes são somente leitura. O usuário que desejar
-alterá-las cria uma nova versão local, que pode ser editada e definida como
-principal, mas não retorna à publicação oficial. Atualizações externas
+O símbolo da Biblioteca Oficial identifica a origem da versão principal na
+Biblioteca e da versão aberta na cifra. Ao salvar alterações musicais de uma
+versão vinculada à Biblioteca Oficial, o app preserva a original e sugere
+“Título da música — Versão Pessoal” para a cópia local. O usuário pode
+confirmar o nome sem digitar ou editá-lo. A cópia pode ser editada e definida
+como principal, mas não retorna à publicação oficial. Atualizações externas
 preservam os IDs e as referências das Listas; uma alternativa já usada em
 Lista exige que o curador publique novo IdVersaoMusica em vez de sobrescrevê-la.
 

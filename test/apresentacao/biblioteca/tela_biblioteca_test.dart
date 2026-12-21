@@ -240,11 +240,21 @@ void main() {
       ItemBiblioteca(
         idMusica: IdMusica('musica-1'),
         idVersaoPrincipal: IdVersaoMusica('versao-1'),
+        versaoPrincipalOficial: true,
         titulo: 'Música leve',
         artista: 'Artista',
         conteudoVisivel: 'Letra pesquisável',
         tituloNormalizado: 'musica leve',
         textoNormalizado: 'musica leve artista letra pesquisavel',
+      ),
+      ItemBiblioteca(
+        idMusica: IdMusica('musica-2'),
+        idVersaoPrincipal: IdVersaoMusica('versao-2'),
+        titulo: 'Música local',
+        artista: 'Artista',
+        conteudoVisivel: 'Letra',
+        tituloNormalizado: 'musica local',
+        textoNormalizado: 'musica local artista letra',
       ),
     ]);
 
@@ -255,7 +265,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Música leve'), findsOneWidget);
+    expect(find.text('Música local'), findsOneWidget);
+    expect(find.byTooltip('Biblioteca Oficial'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Música leve'),
+        matching: find.byTooltip('Biblioteca Oficial'),
+      ),
+      findsOneWidget,
+    );
     expect(repositorio.listagens, 0);
     expect(consulta.listagens, 1);
   });

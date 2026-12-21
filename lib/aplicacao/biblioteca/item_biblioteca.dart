@@ -9,6 +9,7 @@ class ItemBiblioteca {
     required this.idMusica,
     required this.idVersaoPrincipal,
     this.nomeVersaoPrincipal = 'Principal',
+    this.versaoPrincipalOficial = false,
     required this.titulo,
     required this.artista,
     required this.conteudoVisivel,
@@ -19,6 +20,7 @@ class ItemBiblioteca {
   final IdMusica idMusica;
   final IdVersaoMusica idVersaoPrincipal;
   final String nomeVersaoPrincipal;
+  final bool versaoPrincipalOficial;
   final String titulo;
   final String artista;
   final String conteudoVisivel;

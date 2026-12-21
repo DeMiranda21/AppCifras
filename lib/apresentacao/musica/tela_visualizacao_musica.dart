@@ -22,6 +22,7 @@ import '../../dominio/objetos_de_valor/id_musica.dart';
 import '../../dominio/objetos_de_valor/id_versao_musica.dart';
 import '../../dominio/objetos_de_valor/tom.dart';
 import '../../dominio/servicos/parser_acorde.dart';
+import '../compartilhado/indicador_biblioteca_oficial.dart';
 import 'contexto_navegacao_lista_culto.dart';
 import '../historico/tela_historico.dart';
 import 'controle_tela_ativa.dart';
@@ -651,6 +652,7 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
                     textoParaLocalizacao: problema.textoOriginal,
                   ),
                   nomeVersao: dadosVisualizacao.versao.nome,
+                  versaoOficial: dadosVisualizacao.versaoOficial,
                   versaoPrincipal: dadosVisualizacao.versao.principal,
                   aoAbrirSeletorVersoes:
                       _contextoListaCulto == null &&
@@ -762,6 +764,9 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
     final dados = _DadosVisualizacaoMusica(
       musica: musica,
       versao: versao,
+      versaoOficial: await widget.editarVersaoMusica.avaliarPolitica.ehOficial(
+        versao.id,
+      ),
       tomInicial: tomDoItem ?? ultimoTom ?? musica.tomOriginal,
     );
     medicao?.marcarDadosProntos();
@@ -817,11 +822,13 @@ class _DadosVisualizacaoMusica {
   const _DadosVisualizacaoMusica({
     required this.musica,
     required this.versao,
+    required this.versaoOficial,
     required this.tomInicial,
   });
 
   final Musica musica;
   final VersaoMusica versao;
+  final bool versaoOficial;
   final Tom tomInicial;
 }
 
@@ -840,6 +847,7 @@ class _ConteudoMusica extends StatelessWidget {
     required this.aoCancelarPonteiro,
     required this.nomeVersao,
     required this.versaoPrincipal,
+    required this.versaoOficial,
     this.aoAbrirSeletorVersoes,
   });
 
@@ -856,10 +864,14 @@ class _ConteudoMusica extends StatelessWidget {
   final PointerCancelEventListener aoCancelarPonteiro;
   final String nomeVersao;
   final bool versaoPrincipal;
+  final bool versaoOficial;
   final VoidCallback? aoAbrirSeletorVersoes;
 
   @override
   Widget build(BuildContext context) {
+    final rotuloVersao = Text(
+      'Versão: $nomeVersao${versaoPrincipal ? ' (Principal)' : ''}',
+    );
     final linhas = <Widget>[];
     var emRefrao = false;
     var indiceLinha = 0;
@@ -924,15 +936,23 @@ class _ConteudoMusica extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           if (aoAbrirSeletorVersoes == null)
-            Text('Versão: $nomeVersao${versaoPrincipal ? ' (Principal)' : ''}')
+            Row(
+              children: [
+                if (versaoOficial) ...[
+                  const IndicadorBibliotecaOficial(),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(child: rotuloVersao),
+              ],
+            )
           else
             TextButton.icon(
               key: const ValueKey('seletor-versoes-musica'),
               onPressed: aoAbrirSeletorVersoes,
-              icon: const Icon(Icons.library_music_outlined),
-              label: Text(
-                'Versão: $nomeVersao${versaoPrincipal ? ' (Principal)' : ''}',
-              ),
+              icon: versaoOficial
+                  ? const IndicadorBibliotecaOficial()
+                  : const Icon(Icons.library_music_outlined),
+              label: rotuloVersao,
             ),
           const SizedBox(height: 4),
           Row(

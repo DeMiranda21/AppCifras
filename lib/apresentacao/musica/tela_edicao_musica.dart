@@ -757,16 +757,17 @@ class _TelaEdicaoMusicaState extends State<TelaEdicaoMusica> {
         ),
       );
 
-  Future<String?> _pedirNomeNovaVersao() => showDialog<String>(
+  Future<String?> _pedirNomeNovaVersao(String sugestao) => showDialog<String>(
     context: context,
     builder: (context) {
-      var nome = '';
+      var nome = sugestao;
       return StatefulBuilder(
         builder: (context, atualizar) => AlertDialog(
           title: const Text('Salvar como nova versão'),
-          content: TextField(
+          content: TextFormField(
             key: const ValueKey('nome-nova-versao-edicao'),
-            autofocus: true,
+            initialValue: sugestao,
+            autofocus: sugestao.isEmpty,
             decoration: const InputDecoration(labelText: 'Nome da versão'),
             onChanged: (valor) => atualizar(() => nome = valor.trim()),
           ),
@@ -829,7 +830,11 @@ class _TelaEdicaoMusicaState extends State<TelaEdicaoMusica> {
         }
         if (_acaoEdicaoConteudo == AcaoEdicaoConteudoVersao.criarNovaVersao &&
             _nomeNovaVersao == null) {
-          final nome = await _pedirNomeNovaVersao();
+          final nome = await _pedirNomeNovaVersao(
+            decisao.sincronizada
+                ? '${_titulo.text.trim()} — Versão Pessoal'
+                : '',
+          );
           if (!mounted) return;
           if (nome == null) {
             _acaoEdicaoConteudo = null;

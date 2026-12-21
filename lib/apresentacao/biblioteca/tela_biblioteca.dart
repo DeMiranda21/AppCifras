@@ -22,6 +22,7 @@ import '../../aplicacao/portas/repositorio_classificacao_musica.dart';
 import '../../dominio/objetos_de_valor/energia_musica.dart';
 import '../../dominio/objetos_de_valor/id_musica.dart';
 import '../../dominio/objetos_de_valor/tag_musica.dart';
+import '../compartilhado/indicador_biblioteca_oficial.dart';
 import '../entrada/tela_entrada_musica.dart';
 import '../listas_culto/tela_listas_culto.dart';
 import '../musica/tela_visualizacao_musica.dart';
@@ -500,6 +501,9 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
                                 key: ValueKey(musica.idMusica.valor),
                                 onTap: () => _abrirMusica(musica),
                                 title: Text(musica.titulo),
+                                trailing: musica.versaoPrincipalOficial
+                                    ? const IndicadorBibliotecaOficial()
+                                    : null,
                                 subtitle: _SubtituloResultadoPesquisa(
                                   artista: musica.artista,
                                   trechoLetra: resultadoPesquisa.trechoLetra,
