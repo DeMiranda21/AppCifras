@@ -40,8 +40,10 @@ dos dados locais nas atualizações seguintes.
   e gerou localmente 131 músicas com 138 versões. Permaneceram dois avisos
   editoriais. As escolhas de principal foram experimentais e a pasta real
   permaneceu intacta.
-- **Próxima etapa proposta (P3)** — registrar retiradas e comparar gerações
-  sem interpretar a ausência em um lote parcial como exclusão.
+- **P3 implementada localmente** — comparação de manifestos e registro
+  privado de retiradas explícitas por versão. A ferramenta separa a fila
+  de revisão das ausências sem decisão e sinaliza reintroduções. A geração
+  e o envio continuam independentes. Consulte o [guia](../tool/README-curadoria.md).
 - **Etapas propostas** — automatizar o envio ao R2 (P4) e validar uma
   geração de teste isolada no A72 (P5). A mudança de comportamento do app
   para retiradas explícitas (P6) depende de decisão de produto.

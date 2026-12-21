@@ -12,8 +12,9 @@ a pergunta daqui.
    Como validar uma nova geração antes de substituir a anterior?
 3. Como cumprir o mínimo aprovado de API 23 diante do debug observado com API 24?
    Conferir primeiro o candidato e as dependências.
-4. Como registrar retiradas para que não reapareçam depois? Como distinguir
-   uma retirada deliberada de uma revisão ainda incompleta?
+4. Como reconhecer uma cifra retirada que volte com outro ID? A P3 já
+   sinaliza reintroduções pelo mesmo ID de versão. A decisão de retirar
+   conteúdo do catálogo não muda a regra de preservação no aparelho.
 
 ## Onde conferir evidências locais
 

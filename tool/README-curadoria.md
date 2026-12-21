@@ -42,6 +42,62 @@ Essa pasta recebe `Revisados` com todos os .cho da entrada e o grupo ajustado,
 use a nova pasta `Revisados` como entrada da próxima execução. Confira o
 resultado completo com P1 antes de adotar qualquer cópia.
 
+### P3 — comparar gerações e registrar retiradas
+
+Compare o manifesto da geração anterior com o de uma candidata gerada
+localmente. Use sempre a mesma pasta privada de controle, já existente,
+exclusiva para os registros e fora das gerações, da revisão e do Git.
+Guarde uma cópia de segurança dessa pasta. Um controle vazio não conhece
+decisões anteriores.
+
+Exemplo com caminhos fictícios em PowerShell:
+
+```powershell
+$opcoes = @(
+  '--anterior', 'D:\Geracoes\Anterior\manifest.json',
+  '--candidata', 'D:\Geracoes\Candidata\manifest.json',
+  '--revisao', 'D:\Acervo\Para Revisão',
+  '--controle', 'D:\Controle\Retiradas'
+)
+dart run tool/comparar_geracoes.dart @opcoes
+dart run tool/comparar_geracoes.dart @opcoes --detalhar
+```
+
+A P3 compara IDs, vínculos, hashes, tamanhos e caminhos dos manifestos.
+Não baixa arquivos nem substitui a validação das cifras pela P1 e pelo
+publicador. A pasta de revisão é lida recursivamente, sem seguir links.
+Uma cifra em revisão precisa de um único ID de versão, mesmo que sua
+edição musical ainda esteja incompleta.
+
+- Uma versão anterior ausente na candidata e encontrada na revisão fica
+  **em revisão**. Sem registro nem correspondência, fica **sem decisão**.
+  Nenhuma dessas situações cria uma retirada. Uma versão inédita presente
+  apenas na fila de revisão não integra a comparação entre gerações.
+- O mesmo ID em revisão e na candidata, um vínculo trocado ou o retorno
+  de uma versão retirada são conflitos. Uma mudança de caminho com os
+  mesmos IDs e bytes é informada separadamente.
+- Saída 0 indica comparação sem pendências. Saída 1 indica que a candidata
+  não deve substituir integralmente a anterior. Saída 2 indica dados ou
+  operação inválidos ou falha de leitura/gravação. Saída 64 indica uso incorreto.
+  O comando de geração local continua independente desta verificação.
+
+Para uma retirada deliberada, informe o ID da **versão** da geração anterior
+e o motivo. A primeira linha simula. A segunda registra a decisão privada.
+
+```powershell
+dart run tool/comparar_geracoes.dart @opcoes --retirar 'ID_DA_VERSAO' --motivo 'Duplicata conferida'
+dart run tool/comparar_geracoes.dart @opcoes --retirar 'ID_DA_VERSAO' --motivo 'Duplicata conferida' --confirmar
+```
+
+A versão precisa estar ausente da candidata e da fila de revisão. A confirmação
+cria um JSON por ID com data UTC, motivo, geração e entrada de origem.
+O registro não sobrescreve decisões anteriores. Para retirar uma música
+inteira, conferir cada versão. Repetir a comparação após registrar decisões.
+Registros permanecem válidos para detectar reaparecimentos pelo mesmo ID
+mesmo quando a versão já saiu da geração anterior. Um novo ID para o mesmo
+conteúdo exige revisão editorial. Nenhuma operação remove cifras, modifica
+manifestos, envia dados ou muda o comportamento do aplicativo.
+
 ## Antes de retomar um lote
 
 Verificar a configuração e a localização das origens. Os comandos abaixo
