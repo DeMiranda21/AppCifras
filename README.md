@@ -8,22 +8,25 @@ ChordPro.
 
 ## Estado atual
 
-O `main` inclui a H1a, base do contexto das Listas (`6fc5d11`), e a H1b,
-resolução histórica de tom e inclusão em lote (`6799ed6`). A H1c foi
-consolidada em `1ebe1f7`. Ela integra data, Ministrante e
-tom por ocorrência na interface. A edição da Lista e o tom por item durante
-o swipe foram validados manualmente no Galaxy A72 com o build
-`6799ed6-dirty`. A H2 (`709525b`) mostra a última utilização por música,
-o último tom por versão e o resumo da seleção em **Adicionar músicas**.
-Os três comportamentos foram validados no Galaxy A72 com o build
-`ead194d-dirty`.
+A base funcional está publicada em `main` até **E2b** (`abe930e`). A primeira
+release pessoal Android será uma instalação limpa no Galaxy A72, com a
+Biblioteca Oficial revisada. A [curadoria local](tool/README-curadoria.md)
+conta com validação editorial (P1) e agrupamento de versões em cópias (P2).
+Consulte o [roadmap](docs/roadmap-desenvolvimento.md) para a ordem de trabalho,
+os critérios de aceite e o que ainda precisa de decisão.
 
-A H3 acrescenta o **Histórico** por música, com filtro por Ministrante, em
-**Listas de Culto** e na cifra aberta pela Biblioteca. Cada ocorrência permite
-abrir a Lista de origem ou a cifra na versão e no tom registrados. A H4
-combina busca, Energia, Tags e tempo desde a última utilização em **Adicionar
-músicas**. Os filtros da H4 e os atalhos do Histórico foram validados no
-Galaxy A72. A próxima etapa do roadmap é a auditoria completa do app.
+- **Biblioteca** com atualização incremental por HTTPS, busca por título,
+  artista e letra, filtros de origem, Energia e Tags e uso offline.
+- **Cifras** com entrada contextual, edição por blocos ou ChordPro avançado,
+  transposição, zoom e versões. É possível salvar uma cópia pessoal de uma
+  cifra oficial, escolher a principal e organizar as alternativas.
+- **Listas e Histórico** com data, Ministrante, versão e tom por item. O
+  Histórico por música abre a Lista ou a cifra da ocorrência. **Adicionar
+  músicas** combina busca, Energia, Tags e tempo desde a última utilização.
+
+A validação no A72 cobre a jornada HTTPS, H1c–H4, E1 e a identificação e
+edição de versões oficiais. O filtro de origem e E2a/E2b têm cobertura
+automatizada e ainda não tiveram validação manual específica no aparelho.
 
 ## Desenvolvimento
 
@@ -40,9 +43,15 @@ flutter analyze
 O script `./scripts/build_android.ps1 -Mode debug` gera o APK com o hash
 obtido do Git e a URL configurada para a Biblioteca Oficial. Para
 testar a atualização oficial com `flutter run`, passe
-`--dart-define=APPCIFRAS_LIBRARY_BASE_URL=<url-base>`.
+`--dart-define=APPCIFRAS_LIBRARY_BASE_URL=<url-base>`. Confira a versão e o
+hash em **Sobre o AppCifras**. Um APK gerado sem essas definições pode ficar
+sem atualização oficial ou sem identificação do commit.
 
 ## Documentação
+
+- [Orientações do projeto](AGENTS.md) e [princípios](docs/principios.md) — hierarquia e critérios permanentes.
+- [Requisitos não funcionais](docs/requisitos-nao-funcionais.md) — plataforma, integridade e validação.
+- [Questões abertas](docs/anotacoes.md) — decisões pendentes e referências de trabalho local.
 
 - [Especificação funcional](docs/especificacao-funcional.md) — comportamento do app.
 - [Roadmap](docs/roadmap-desenvolvimento.md) — entregas, pendências e prioridades.

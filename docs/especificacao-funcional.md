@@ -34,13 +34,17 @@ vínculo da versão principal, como o símbolo na Biblioteca. Criar uma versão
 pessoal alternativa mantém a música no grupo da principal. **Limpar filtros**
 restaura todas as origens e preserva o texto da pesquisa.
 
-Quando há texto de pesquisa, os resultados devem priorizar, nesta ordem:
-título exatamente igual ao termo, título iniciado pelo termo, título contendo
-o termo e correspondência encontrada somente na letra. A comparação preserva
-a normalização atual de caixa e acentos; dentro de cada grupo, a apresentação
-permanece alfabética e determinística. Artista continua pesquisável, mas sua
-posição definitiva nessa hierarquia depende de decisão específica antes da
-implementação.
+Sem consulta, a ordem é A–Z por título. Com texto, prevalece a melhor
+correspondência de cada música, nesta ordem decrescente de prioridade.
+
+1. Título exato.
+2. Início do título.
+3. Outro trecho do título.
+4. Artista, quando o título não corresponde.
+5. Somente letra.
+
+A pesquisa normaliza caixa, acentos e espaços. Dentro de cada grupo, a ordem
+usa título normalizado, título original e ID da música, nessa sequência.
 
 ### Conteúdo e leitura
 
@@ -72,7 +76,7 @@ item por outra versão ativa da mesma Música. Ao abrir uma música da Lista,
 percorre os itens na ordem preparada. O tom por item já é persistido na H1b,
 e a visualização contextual integra a H1c.
 
-## Visão de evolução
+## Entrada, edição e distribuição
 
 ### Entrada manual e revisão
 
@@ -82,7 +86,7 @@ ChordPro internamente e apresenta pontos de decisão em sequência. Cada etapa
 mostra `Problema X de N`, o trecho no contexto, o motivo e somente as ações
 compatíveis com aquela ocorrência.
 
-Na primeira fatia, as ações são `É acorde`, `É texto` e `Corrigir acorde`. Uma
+As ações disponíveis são `É acorde`, `É texto` e `Corrigir acorde`. Uma
 correção de acorde usa campo curto e validação musical antes de ser aplicada.
 Depois de cada decisão, o documento é analisado novamente e a revisão segue
 para o próximo problema atual. O usuário pode voltar ou avançar, mas não precisa
@@ -103,9 +107,12 @@ automática, `RenderEditable`, busca textual ou menu contextual nativo. A base
 já entregue de reconhecimento estrutural, blocos e transformações puras será
 adaptada, sem trocar o ChordPro como fonte canônica.
 
-O editor textual ChordPro permanece como opção secundária para usuários
-avançados e como fallback. O ponto de acesso e sua apresentação ainda serão
-definidos.
+Na tela **Editar música**, o usuário alterna entre blocos e **ChordPro
+avançado**. O texto canônico continua disponível para edição direta. Ao salvar
+uma alteração musical na principal pessoal, pode atualizar a mesma versão ou
+criar uma nova. Na sobrescrita, mudanças simultâneas de título e artista
+preservam os acordes, a letra e o tom editados (E1). Alterar apenas metadados
+de catálogo ou classificação não cria uma versão.
 
 O rework do editor comum e o diagnóstico contextual dos trechos que bloqueiam
 transposição continuam desejáveis, mas não são requisito para iniciar uso
@@ -171,9 +178,9 @@ tabela física legada pode permanecer no banco para compatibilidade de schema.
 
 ### Demais evoluções
 
-Versões e arranjos estão entregues até a edição da versão concreta. A escolha
-de versão na inclusão inicial em Lista, importação múltipla, BPM, backup e
-estatísticas permanecem evoluções.
+A inclusão inicial em Lista usa a principal. Escolher outra versão já nessa
+etapa (C3), importação múltipla, BPM, backup e estatísticas continuam fora
+da experiência entregue.
 
 ## Contexto da Lista e histórico
 

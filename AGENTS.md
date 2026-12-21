@@ -4,7 +4,7 @@
 
 App Flutter para músicos, centrado em uma Biblioteca Musical local para
 consulta e organização de cifras. O aplicativo deve continuar útil sem
-internet. A Biblioteca Oficial pública é preparada pelo curador e será
+internet. A Biblioteca Oficial pública é preparada pelo curador e é
 distribuída por manifesto versionado e arquivos `.cho` via HTTPS; depois da
 atualização local, o uso essencial continua offline.
 
@@ -41,15 +41,18 @@ Domínio.
 
 Inclui:
 
-- biblioteca local, busca por título, favoritos e configurações locais;
+- biblioteca local, busca por título, artista e letra, filtros de origem,
+  Energia e Tags e preferências locais;
 - cadastro, edição em texto simples e exclusão confirmada de músicas;
 - título, artista, tom original e conteúdo com letra e acordes obrigatórios;
 - conteúdo das músicas estruturado em ChordPro;
 - visualização de cifras, ajuste de fonte e transposição;
-- visualização por cifras, graus ou ambas;
+- leitura por cifras e regras de conversão por graus no domínio. A interface
+  por graus, favoritos e configurações gerais ficam para depois da primeira
+  release pessoal;
 - Listas de Culto com criação, inclusão, reordenação, navegação e versão
-  concreta por item; contexto histórico por data, Ministrante e tom por item é
-  evolução aprovada antes da preparação final de release;
+  concreta por item, data e Ministrante opcionais, tom por ocorrência e
+  Histórico derivado das Listas (H1a–H4);
 - atualização a partir de uma única Biblioteca Oficial pública, sem login nem
   escolha de pasta remota, com falhas isoladas por arquivo e uso local
   posterior;
@@ -58,11 +61,11 @@ Inclui:
 Ficam fora do MVP atual: sincronização genérica em nuvem ou entre aparelhos,
 importação de PDF, compartilhamento, múltiplas bibliotecas públicas ou
 assináveis, coleções, histórico de execução autônomo, modo palco, rolagem
-automática, estatísticas, Bluetooth, MIDI, IA e colaboração. Contexto de
-ministração em Listas e importação em lote são evoluções aprovadas.
-Versões/arranjos têm fundação, seleção, criação, edição da versão concreta e
-ciclo de vida entregues até a Fatia C2. Novas expansões e o rework amplo do
-editor serão reavaliados depois de uso real em ensaios e cultos. Histórico
+automática, estatísticas, Bluetooth, MIDI, IA e colaboração. A importação
+em lote continua aprovada para uma etapa futura. A base de versões até C2 foi ampliada com E1,
+a escolha da principal (E2a) e a organização das versões (E2b). Novas expansões
+e o rework amplo do editor serão reavaliados depois de uso real em ensaios
+e cultos. Histórico
 derivado das Listas não é subsistema autônomo.
 
 ## Regras de domínio do MVP
@@ -71,9 +74,9 @@ derivado das Listas não é subsistema autônomo.
   localmente.
 - Biblioteca Musical é um escopo organizacional, não um Aggregate Root formal
   no MVP.
-- Lista de Culto tem identidade própria, data e Ministrante associado na
-  evolução aprovada; seus itens referenciam músicas e a versão escolhida por ID
-  e guardarão o tom histórico da ocorrência.
+- Lista de Culto tem identidade própria, data e Ministrante opcionais. Cada
+  item referencia Música e versão por ID e guarda o tom da ocorrência, que
+  pode ser nulo em itens legados.
 - Registro de Tom e Tag não são entidades completas no MVP. Origem sincronizada
   é um vínculo leve de uma VersaoMusica com a única Biblioteca Oficial; não
   criar uma abstração genérica de fontes ou bibliotecas. Não criar subsistema
@@ -119,7 +122,8 @@ derivado das Listas não é subsistema autônomo.
 
 ## Referências técnicas consolidadas
 
-- Android mínimo API 23.
+- Android mínimo aprovado de API 23. A divergência com o APK debug observado
+  está registrada em `docs/requisitos-nao-funcionais.md`.
 - O subconjunto de acordes aceito pelo parser está definido em
   `docs/decisoes-mvp.md`; a notação atual usa fundamentais A–G.
 - Metadados associados ao ChordPro continuam sujeitos a esquema versionado.

@@ -37,7 +37,7 @@ ChordPro e o rótulo exibido deriva de seu atributo `label`; ambos permanecem
 distintos. A leitura também aceita aliases e rótulos legados sem alterar sua
 fonte.
 
-## Evolução aprovada — entrada e revisão contextual
+## Modelo atual — entrada e revisão contextual
 
 No fluxo comum, o rascunho que o usuário vê representa uma música em termos de
 letra, acordes e seções. DocumentoChordPro continua sendo a única fonte
@@ -76,11 +76,11 @@ Título e artista continuam pertencendo à Musica, e tom original pertence à
 VersaoMusica. Esses metadados são editados em campos próprios e não são
 ProblemasDeCifra.
 
-## Evolução aprovada — Música e versões
+## Modelo atual — Música e versões
 
 Musica é a identidade da música no catálogo: título e artista lhe pertencem.
 VersaoMusica é o arranjo concreto, com identidade própria, DocumentoChordPro e
-tom original próprios. Uma Música poderá ter várias versões, das quais uma é
+tom original próprios. Uma Música pode ter várias versões, das quais uma é
 marcada como principal.
 
 A cifra única preexistente é migrada automaticamente para sua versão principal.
@@ -104,19 +104,20 @@ novo IdVersaoMusica, mesmo IdMusica, nome não vazio, principal=false e
 arquivada=false. A preferência de último tom não é copiada: por ser local à
 versão, a nova versão começa no seu tom original.
 
-O nome ou rótulo de VersaoMusica é editável e não determina sua identidade. O
-conteúdo musical de uma alternativa poderá ser sobrescrito enquanto ela não for
-referenciada por ItemListaCulto; depois do primeiro uso, uma mudança musical
-criará nova versão a partir dela. Para a versão principal, o usuário escolhe
-explicitamente entre sobrescrever o mesmo IdVersaoMusica ou criar uma nova
-versão. A sobrescrita é permitida mesmo quando a principal aparece em Listas.
+O nome da versão não determina sua identidade. O usuário pode renomear uma
+versão pessoal, inclusive a principal. Uma alteração musical da principal
+pessoal permite sobrescrever ou criar outra versão. Uma alternativa pessoal
+sem referência em Lista aceita sobrescrita. Se estiver referenciada, a
+alteração musical cria outra versão. O vínculo oficial tem precedência sobre
+essas regras e exige uma cópia pessoal para alterações musicais.
 
-Versão usada por Lista não poderá ser excluída fisicamente: será arquivada,
-permanecendo disponível para referências antigas, sem ser oferecida normalmente
-em novas seleções. Versão nunca usada poderá ser excluída. O ItemListaCulto
-mantém referência à versão concreta, sem snapshot completo de ChordPro. Listas
-antigas que apontam para a principal acompanham sua evolução; sua memória
-operacional preserva repertório, versão escolhida e, futuramente, tom da ocasião.
+Apenas alternativas podem ser arquivadas. Arquivar preserva conteúdo, tom e
+referências antigas e retira a versão das novas seleções até a restauração.
+O seletor permite excluir somente alternativas pessoais sem referência em
+Lista. O ItemListaCulto guarda o ID da versão concreta e o tom da ocorrência
+quando informado. Ele não guarda uma cópia da cifra. Uma alteração de
+conteúdo no mesmo ID é visível nas Listas que o referenciam. Trocar a marca
+de principal não transfere as referências.
 
 As diretivas `{title}` e `{artist}` presentes em cada ChordPro espelham os
 metadados atuais do catálogo e podem ser atualizadas sem alterar o conteúdo
@@ -137,7 +138,7 @@ outra Biblioteca local.
 Cada arquivo da fonte corresponde a uma VersaoMusica. Vários arquivos podem
 declarar o mesmo IdMusica, desde que tenham IdVersaoMusica distintos. Título,
 nome da versão, nome do arquivo e caminho podem mudar sem trocar identidade. O
-vínculo registra o IdVersaoMusica, o localizador atual na árvore, o hash SHA-256
+vínculo registra o IdVersaoMusica, o localizador publicado, o hash SHA-256
 dos bytes externos e se a origem está presente ou ausente; IdMusica deriva da
 própria versão.
 
@@ -293,7 +294,7 @@ utilização datada. Os limites de 30 e 60 dias são estritos.
 
 Biblioteca Musical é escopo organizacional, não Aggregate Root formal no MVP.
 Não existem ainda entidades implementadas de Coleção, Usuário ou Equipe.
-Ministrante é uma evolução aprovada como cadastro exclusivamente local.
+Ministrante é um cadastro exclusivamente local.
 OrigemSincronizada é somente o vínculo mínimo descrito acima, sem
 hierarquia genérica de fontes. A Biblioteca atual é única, principal e oficial;
 múltiplas bibliotecas públicas, assináveis ou comunitárias são possibilidade

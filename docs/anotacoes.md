@@ -1,6 +1,30 @@
 # Anotações abertas
 
-Este arquivo guarda apenas dúvidas ou hipóteses ainda não consolidadas.
+Este arquivo é versionado no Git. Reúne perguntas abertas, sem substituir as
+[decisões do MVP](decisoes-mvp.md) ou a [ordem de trabalho](roadmap-desenvolvimento.md).
+Ao resolver uma questão, registrar a decisão no documento responsável e retirar
+a pergunta daqui.
+
+## Antes da primeira release pessoal
+
+1. Qual identidade Android e certificado serão mantidos nas próximas versões?
+2. Quais endereços HTTPS serão usados para testes e para a geração definitiva?
+   Como validar uma nova geração antes de substituir a anterior?
+3. Como cumprir o mínimo aprovado de API 23 diante do debug observado com API 24?
+   Conferir primeiro o candidato e as dependências.
+4. Como registrar retiradas para que não reapareçam depois? Como distinguir
+   uma retirada deliberada de uma revisão ainda incompleta?
+
+## Onde conferir evidências locais
+
+- Na pasta privada da Biblioteca, consultar `LEIA-ME-local.md`, a
+  geração de saída e o respectivo relatório. Conferir o identificador do
+  manifesto publicado antes de comparar totais.
+- `tool/relatorios/` e `.dart_tool/` contêm resultados locais de ferramentas.
+  São evidências de execuções específicas e podem ser regenerados ou removidos.
+  Os procedimentos ficam no [guia de curadoria](../tool/README-curadoria.md).
+- Não copiar para o Git cifras privadas, segredos, dados do aparelho ou
+  relatórios de lotes. Registrar conclusões reproduzíveis e a geração avaliada.
 
 ## Qualidade das cifras
 
@@ -18,13 +42,6 @@ Observar em ensaios, cultos e manutenção cotidiana quais operações ainda tor
 o editor atual lento ou inseguro. Reavaliar então o recorte do editor comum e
 do diagnóstico contextual da transposição, em vez de assumir antecipadamente
 que o rework completo é o próximo bloqueio.
-
-## Acesso ao ChordPro avançado
-
-Definir, depois de validar o fluxo comum, onde e como oferecer o editor textual
-ChordPro como opção secundária e fallback. O acesso deve ser encontrável para o
-usuário avançado sem apresentar sintaxe como caminho normal de entrada ou
-edição.
 
 ## Critérios concretos de ambiguidade
 

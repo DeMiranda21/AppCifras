@@ -6,14 +6,16 @@ divergências de escopo; modelo-dominio.md define conceitos permanentes.
 ## Produto, plataforma e dados locais
 
 - Android é a plataforma inicial, com mínimo API 23; Samsung Galaxy A72 é a
-  referência de validação.
+  referência de validação. A divergência entre esse requisito e o APK debug
+  observado consta nos [requisitos não funcionais](requisitos-nao-funcionais.md).
 - O produto é local e offline, com uma única Biblioteca principal e oficial,
   alimentada pelo AppCifras e pela atualização de uma Biblioteca Oficial
   pública. Nuvem genérica, backup entre aparelhos,
   compartilhamento, colaboração, múltiplas bibliotecas públicas ou assináveis
   e IA não fazem parte da versão atual.
 - Cada versão gerenciada usa arquivo UTF-8 .cho nomeado por IdVersaoMusica.
-  SQLite/Drift mantém índice e estado local derivado, não a cifra completa.
+  SQLite/Drift mantém índices derivados e dados locais próprios, incluindo
+  referências, classificações e preferências. A cifra completa fica no arquivo.
 - Arquivo da música é fonte canônica de conteúdo e metadados. Índices, Listas
   de Culto e preferências não pertencem ao ChordPro.
 - Energia (Calma, Moderada ou Animada) é opcional e Tags são livres, opcionais
@@ -126,13 +128,13 @@ divergências de escopo; modelo-dominio.md define conceitos permanentes.
   Ausência, duplicidade ou valor inválido preservam o documento, mas bloqueiam
   criar Música.
 - ChordPro é canônico e preservado sem reescrita; interpretação para leitura,
-  transposição e graus é derivada. A futura edição assistida traduz ações
+  transposição e graus é derivada. A edição assistida por blocos traduz ações
   semânticas do usuário em alterações controladas do documento, sem criar um
   segundo formato persistido concorrente.
 - No uso comum, o usuário edita uma música e o AppCifras mantém o ChordPro por
   trás. A interface fala em letra, acordes, seções, problemas e ações musicais;
   não exige conhecimento nem edição da sintaxe. O ChordPro textual permanece
-  disponível como modo avançado e fallback, com ponto de acesso ainda a definir.
+  disponível em **ChordPro avançado** na edição da música.
 - A primeira fatia do rework cobre somente entrada manual: colar texto comum,
   analisar, aplicar conversões automáticas seguras, gerar ChordPro interno,
   identificar pontos de decisão, revisar cada ocorrência em sequência,
@@ -210,7 +212,7 @@ divergências de escopo; modelo-dominio.md define conceitos permanentes.
   próprios. A cifra única anterior migra para a versão principal; arranjos não
   duplicam a Música no catálogo. `title` e `artist` em cada ChordPro espelham
   o catálogo; `key` pertence à versão.
-- Ao alterar musicalmente a versão principal, o usuário escolhe explicitamente
+- Ao alterar musicalmente a versão principal pessoal, o usuário escolhe explicitamente
   entre atualizar essa versão ou salvar como nova versão. Atualizar preserva o
   IdVersaoMusica e a preferência de último tom; itens de Listas que a referenciam
   passam a exibir o conteúdo atualizado. Salvar como nova mantém a origem intacta,
@@ -218,14 +220,19 @@ divergências de escopo; modelo-dominio.md define conceitos permanentes.
 - Cada Música tem exatamente uma VersaoMusica principal ativa. A principal não
   pode ser arquivada diretamente; trocá-la apenas move essa marca para outra
   versão ativa, sem copiar conteúdo, excluir a anterior ou alterar identidades.
-- O nome da versão permanece editável e não define sua identidade. Uma versão
-  alternativa deixa de aceitar sobrescrita de conteúdo musical após a primeira
-  referência por ItemListaCulto; sua alteração musical cria nova versão. A
-  principal pode ser atualizada mesmo quando usada em Listas, mediante escolha
-  explícita do usuário, pois representa o arranjo corrente padrão da Música.
-- Versão usada por Lista não pode ser excluída fisicamente; ela poderá ser
-  arquivada, preservando conteúdo e referências antigas e ficando fora das
-  novas seleções usuais. Versão nunca usada poderá ser excluída.
+- O nome de uma versão pessoal é editável e não define sua identidade.
+  Uma alternativa pessoal usada em Lista exige nova versão para alteração
+  musical. A principal pessoal aceita sobrescrita por escolha explícita,
+  inclusive quando usada em Lista. A proteção da origem oficial prevalece
+  mesmo quando a versão vinculada é a principal.
+- A escolha de principal é explícita, pelo seletor ou ao salvar a cópia
+  pessoal de uma oficial. Apenas abrir outra versão não muda a principal.
+  O filtro de origem e o símbolo da Biblioteca seguem a principal localmente
+  escolhida. A cifra identifica a versão aberta.
+- Alternativas podem ser arquivadas e restauradas. O arquivamento preserva
+  referências antigas e retira a versão das novas seleções. A exclusão
+  pelo seletor exige confirmação e só se aplica a uma alternativa pessoal
+  sem referência em Lista.
 - `{appcifras_id}` continua identificando IdMusica. Arquivos locais legados
   mantêm IdVersaoMusica pela persistência e pelo arquivo físico; arquivos
   sincronizáveis em schema 2 também o declaram por
@@ -291,7 +298,7 @@ divergências de escopo; modelo-dominio.md define conceitos permanentes.
   itens na ordem capturada; o indicador de posição permanece visível e o botão
   de voltar retorna diretamente à Lista.
 
-## Lista de Culto v1 e evolução aprovada
+## Lista de Culto e Histórico
 
 - Atualmente, Lista já modela e persiste IdListaCulto, nome, DataCulto opcional,
   IdMinistrante opcional e `criadaEm` opcional. Item guarda IdItemListaCulto,
@@ -304,11 +311,9 @@ divergências de escopo; modelo-dominio.md define conceitos permanentes.
   arquivamento de Música permanece evolução futura.
 - Remoção de item exige confirmação. Visualização aberta pela Lista navega na
   ordem capturada sem criar rota por música.
-- Uma Lista salva representa informação histórica válida e servirá como memória
-  operacional da ministração. Não haverá entidade separada de Histórico ou
-  Execução, distinção inicial entre Lista planejada e executada, marcação de
-  execução ou confirmação música a música. A futura tela Histórico consultará
-  dados derivados das Listas e não será fonte independente.
+- Uma Lista salva compõe o Histórico e serve como memória operacional da
+  ministração. A consulta deriva das Listas, sem entidade separada de
+  Execução, distinção entre planejada e executada ou confirmação por música.
 - A Lista tem DataCulto e Ministrante opcionais, aplicados à Lista inteira.
   Ministrante é cadastro local simples e selecionável, sem
   texto livre por Lista, conta, autenticação, permissão ou sincronização. Não
@@ -319,7 +324,7 @@ divergências de escopo; modelo-dominio.md define conceitos permanentes.
   exibido normalmente.
 - Listas legadas mantêm DataCulto, Ministrante e `criadaEm` nulos e continuam
   válidas e utilizáveis. Seus itens mantêm tom histórico nulo. A migração não
-  inventará nenhum desses valores nem usará preferência atual ou tom original
+  inventa nenhum desses valores nem usa preferência atual ou tom original
   como fato histórico. A H1c exibe “Data não informada” e “Ministrante não
   informado” quando esses dados faltam.
 - Ministrante possui identidade estável própria, independente do nome. Pode ser
@@ -370,7 +375,7 @@ divergências de escopo; modelo-dominio.md define conceitos permanentes.
   recalcular nem consultar outro histórico. Se o tom era nulo, permanece nulo e
   o fallback temporário passa a considerar a nova versão.
 - A tela Histórico consulta ocorrências por Música e permite filtrar por
-  Ministrante. Sua informação principal é o último tom registrado por versão
+  Ministrante. Só músicas com uso datado no filtro aparecem. Sua informação principal é o último tom registrado por versão
   no recorte selecionado. O repertório de um culto é consultado no detalhe da
   Lista de Culto.
 - Na H4, em Adicionar músicas, busca, Energia, Tags e tempo desde a última
