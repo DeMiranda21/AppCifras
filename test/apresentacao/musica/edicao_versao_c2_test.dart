@@ -118,6 +118,86 @@ void main() {
     expect(item.read<String>('id_versao_musica'), principal.id.valor);
   });
 
+  test(
+    'sobrescrita da principal salva título, artista, tom e cifra juntos',
+    () async {
+      final outra = await alternativa();
+      await usar(principal);
+      final editada = editar.preparar(
+        principal,
+        ConteudoChordProEditavel.extrair(principal.documento.conteudoOriginal)
+            .replaceFirst('[C]Principal', '[D]Letra revisada'),
+        const RevisaoMetadadosChordPro(
+          titulo: 'Novo título',
+          artista: 'Outro artista',
+          tom: 'D',
+        ),
+      );
+
+      final salva = await editar.executar(
+        origem: principal,
+        editada: editada,
+        acaoConteudo: AcaoEdicaoConteudoVersao.sobrescrever,
+      );
+
+      final reaberta = (await repo.obterPorId(musica.id))!;
+      expect(salva.id, principal.id);
+      expect(reaberta.versaoPrincipal.id, principal.id);
+      expect(reaberta.titulo, 'Novo título');
+      expect(reaberta.artista, 'Outro artista');
+      expect(reaberta.tomOriginal, editada.tomOriginal);
+      final esperado = editada.documento.conteudoOriginal;
+      expect(reaberta.documento.conteudoOriginal, esperado);
+      final arquivos = ArmazenamentoArquivosChordPro(dir);
+      expect(await arquivos.obter(principal.id), esperado);
+
+      final item = (await repo.listarItensBiblioteca()).single;
+      expect(item.idVersaoPrincipal, principal.id);
+      expect(item.textoNormalizado, contains('novo titulo outro artista'));
+      expect(item.textoNormalizado, contains('letra revisada'));
+      expect(item.conteudoVisivel, isNot(contains('Principal')));
+      final alternativaSalva = (await repo.obterVersaoPorId(outra.id))!;
+      final conteudoAlternativa = alternativaSalva.documento.conteudoOriginal;
+      expect(conteudoAlternativa, contains('[C]Principal'));
+      expect(conteudoAlternativa, contains('Novo título'));
+    },
+  );
+
+  test(
+    'nova tentativa de sobrescrita usa a última revisão da cifra e do título',
+    () async {
+      final editor = EditarVersaoMusica(
+        repositorio: repo,
+        repositorioMusicas: _RepositorioMusicasFalhaUmaVez(repo),
+        criarVersao: criar,
+        avaliarPolitica: AvaliarPoliticaEdicaoVersao(repo),
+      );
+      final estado = EstadoSalvamentoEdicaoVersao();
+      await expectLater(
+        editor.executar(
+          origem: principal,
+          editada: mudar(principal, titulo: 'Primeira revisão', tom: 'D'),
+          acaoConteudo: AcaoEdicaoConteudoVersao.sobrescrever,
+          estadoSalvamento: estado,
+        ),
+        throwsStateError,
+      );
+
+      final finalizada = mudar(principal, titulo: 'Revisão final', tom: 'E');
+      final salva = await editor.executar(
+        origem: principal,
+        editada: finalizada,
+        estadoSalvamento: estado,
+      );
+      expect(salva.id, principal.id);
+      expect(
+        salva.documento.conteudoOriginal,
+        finalizada.documento.conteudoOriginal,
+      );
+      expect((await repo.listarPorMusica(musica.id)), hasLength(1));
+    },
+  );
+
   test('principal alterada exige escolha explícita no caso de uso', () async {
     await expectLater(
       editar.executar(origem: principal, editada: mudar(principal)),
@@ -330,7 +410,10 @@ void main() {
 
       expect(resultado.id, idCriado);
       expect((await repo.listarPorMusica(musica.id)).length, 2);
-      expect((await repo.obterPorId(musica.id))!.titulo, 'Novo título');
+      final reaberta = (await repo.obterPorId(musica.id))!;
+      expect(reaberta.titulo, 'Novo título');
+      expect(reaberta.documento.conteudoOriginal, contains('[C]Principal'));
+      expect(resultado.documento.conteudoOriginal, contains('[D]Nova'));
     },
   );
 

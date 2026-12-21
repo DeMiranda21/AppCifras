@@ -151,11 +151,16 @@ class EditarVersaoMusica {
       }
       estadoSalvamento?._versaoPersistida = resultado;
     }
-    // A revisão de catálogo conserva o conteúdo musical da principal.
     if (titulo != musica.titulo || artista != musica.artista) {
+      // A principal pode ter sido sobrescrita depois da leitura do catálogo.
+      final basePrincipal = resultado.id == musica.versaoPrincipal.id
+          ? resultado
+          : musica.versaoPrincipal;
       final principal = preparar(
-        musica.versaoPrincipal,
-        ConteudoChordProEditavel.extrair(musica.documento.conteudoOriginal),
+        basePrincipal,
+        ConteudoChordProEditavel.extrair(
+          basePrincipal.documento.conteudoOriginal,
+        ),
         RevisaoMetadadosChordPro(titulo: titulo, artista: artista),
       );
       await repositorioMusicas.atualizar(
