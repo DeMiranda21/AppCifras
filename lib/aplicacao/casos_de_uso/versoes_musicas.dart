@@ -28,10 +28,42 @@ class ObterVersaoMusicaPorId {
       _repositorio.obterVersaoPorId(idVersaoMusica);
 }
 
+typedef OpcaoVersao = ({
+  IdVersaoMusica id,
+  String nome,
+  bool principal,
+  bool arquivada,
+  bool oficial,
+  bool usadaEmLista,
+});
+
+abstract interface class ConsultaSeletorVersoes {
+  Future<List<OpcaoVersao>> listarOpcoes(IdMusica id);
+}
+
 class ListarVersoesMusica {
-  const ListarVersoesMusica(this._repositorio);
+  const ListarVersoesMusica(this._repositorio, {this.origens});
 
   final RepositorioVersoesMusicas _repositorio;
+  final RepositorioOrigensSincronizadas? origens;
+
+  Future<List<OpcaoVersao>> paraSeletor(IdMusica id) async {
+    final repositorio = _repositorio;
+    if (repositorio is ConsultaSeletorVersoes) {
+      return (repositorio as ConsultaSeletorVersoes).listarOpcoes(id);
+    }
+    return [
+      for (final v in await repositorio.listarPorMusica(id))
+        (
+          id: v.id,
+          nome: v.nome,
+          principal: v.principal,
+          arquivada: v.arquivada,
+          oficial: await origens?.obterPorVersao(v.id) != null,
+          usadaEmLista: await repositorio.estaUsadaEmLista(v.id),
+        ),
+    ];
+  }
 
   Future<List<VersaoMusica>> executar(IdMusica idMusica) async =>
       (await _repositorio.listarPorMusica(idMusica))

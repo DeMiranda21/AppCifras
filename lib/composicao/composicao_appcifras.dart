@@ -124,7 +124,10 @@ class ComposicaoAppCifras {
          repositorioVersoes,
        ),
        obterVersaoMusicaPorId = ObterVersaoMusicaPorId(repositorioVersoes),
-       listarVersoesMusica = ListarVersoesMusica(repositorioVersoes),
+       listarVersoesMusica = ListarVersoesMusica(
+         repositorioVersoes,
+         origens: repositorioOrigens,
+       ),
        criarVersaoMusica = CriarVersaoMusica(
          repositorio: repositorioVersoes,
          geradorId: geradorIdVersao,
@@ -133,11 +136,17 @@ class ComposicaoAppCifras {
          repositorioVersoes,
          repositorioOrigens: repositorioOrigens,
        ),
-       renomearVersaoMusica = RenomearVersaoMusica(repositorioVersoes),
+       renomearVersaoMusica = RenomearVersaoMusica(
+         repositorioVersoes,
+         origens: repositorioOrigens,
+       ),
        definirVersaoPrincipal = DefinirVersaoPrincipal(repositorioVersoes),
        arquivarVersaoMusica = ArquivarVersaoMusica(repositorioVersoes),
        restaurarVersaoMusica = RestaurarVersaoMusica(repositorioVersoes),
-       excluirVersaoMusica = ExcluirVersaoMusica(repositorioVersoes),
+       excluirVersaoMusica = ExcluirVersaoMusica(
+         repositorioVersoes,
+         origens: repositorioOrigens,
+       ),
        excluirMusica = ExcluirMusica(
          repositorio,
          repositorioTomExecucao: repositorioTomExecucao,

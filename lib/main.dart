@@ -70,6 +70,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       atualizarMusica: widget.composicao.atualizarMusica,
       editarVersaoMusica: widget.composicao.editarVersaoMusica,
       definirVersaoPrincipal: widget.composicao.definirVersaoPrincipal,
+      organizacaoVersoes: (
+        renomear: widget.composicao.renomearVersaoMusica,
+        arquivar: widget.composicao.arquivarVersaoMusica,
+        restaurar: widget.composicao.restaurarVersaoMusica,
+        excluir: widget.composicao.excluirVersaoMusica,
+      ),
       excluirMusica: widget.composicao.excluirMusica,
       obterUltimoTomExecucao: widget.composicao.obterUltimoTomExecucao,
       salvarUltimoTomExecucao: widget.composicao.salvarUltimoTomExecucao,

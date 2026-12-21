@@ -14,6 +14,7 @@ import '../../dominio/repositorios/repositorio_versoes_musicas.dart';
 import '../../dominio/servicos/parser_documento_chordpro.dart';
 import '../../aplicacao/entrada/rascunho_documento_chordpro.dart';
 import '../../aplicacao/biblioteca/item_biblioteca.dart';
+import '../../aplicacao/casos_de_uso/versoes_musicas.dart';
 import '../../aplicacao/portas/aplicador_grupo_sincronizacao.dart';
 import '../../aplicacao/portas/consulta_versoes_principais.dart';
 import '../../aplicacao/diagnostico/medicao_desempenho_biblioteca.dart';
@@ -33,6 +34,7 @@ class RepositorioMusicasLocal
     implements
         RepositorioMusicas,
         RepositorioVersoesMusicas,
+        ConsultaSeletorVersoes,
         RepositorioConsultaBiblioteca,
         ConsultaVersoesPrincipais,
         AplicadorGrupoSincronizacao {
@@ -589,6 +591,22 @@ class RepositorioMusicasLocal
       }
       Error.throwWithStackTrace(erro, pilha);
     }
+  }
+
+  @override
+  Future<List<OpcaoVersao>> listarOpcoes(IdMusica id) async {
+    final linhas = await _banco.listarOpcoesVersao(id.valor);
+    return [
+      for (final linha in linhas)
+        (
+          id: IdVersaoMusica(linha.read<String>('id')),
+          nome: linha.read<String>('nome'),
+          principal: linha.read<bool>('principal'),
+          arquivada: linha.read<bool>('arquivada'),
+          oficial: linha.read<bool>('oficial'),
+          usadaEmLista: linha.read<bool>('usada'),
+        ),
+    ];
   }
 
   @override

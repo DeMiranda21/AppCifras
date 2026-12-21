@@ -39,6 +39,7 @@ class TelaBiblioteca extends StatefulWidget {
     required this.atualizarMusica,
     required this.editarVersaoMusica,
     this.definirVersaoPrincipal,
+    this.organizacaoVersoes,
     required this.excluirMusica,
     this.obterUltimoTomExecucao,
     this.salvarUltimoTomExecucao,
@@ -78,6 +79,7 @@ class TelaBiblioteca extends StatefulWidget {
   final ObterMusicaPorId obterMusicaPorId;
   final EditarVersaoMusica editarVersaoMusica;
   final DefinirVersaoPrincipal? definirVersaoPrincipal;
+  final OrganizacaoVersoes? organizacaoVersoes;
   final AtualizarMusica atualizarMusica;
   final ExcluirMusica excluirMusica;
   final ObterUltimoTomExecucao? obterUltimoTomExecucao;
@@ -193,6 +195,7 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
           atualizarMusica: widget.atualizarMusica,
           editarVersaoMusica: widget.editarVersaoMusica,
           definirVersaoPrincipal: widget.definirVersaoPrincipal,
+          organizacaoVersoes: widget.organizacaoVersoes,
           excluirMusica: widget.excluirMusica,
           obterUltimoTomExecucao: widget.obterUltimoTomExecucao,
           salvarUltimoTomExecucao: widget.salvarUltimoTomExecucao,

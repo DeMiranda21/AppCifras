@@ -493,6 +493,17 @@ class BancoBiblioteca extends _$BancoBiblioteca {
     )..where((tabela) => tabela.id.isIn(idsUnicos))).get();
   }
 
+  Future<List<QueryRow>> listarOpcoesVersao(String idMusica) => customSelect(
+    'SELECT v.id, v.nome, v.principal, v.arquivada, '
+    'o.id_versao_musica IS NOT NULL AS oficial, '
+    'EXISTS (SELECT 1 FROM itens_lista_culto i WHERE i.id_versao_musica = v.id) AS usada '
+    'FROM versoes_musicas v LEFT JOIN origens_sincronizadas_versoes o '
+    'ON o.id_versao_musica = v.id WHERE v.id_musica = ? '
+    'ORDER BY v.principal DESC, v.nome, v.id',
+    variables: [Variable.withString(idMusica)],
+    readsFrom: {versoesMusicas, origensSincronizadasVersoes, itensListaCulto},
+  ).get();
+
   Future<List<VersoesMusica>> listarVersoesMusica(String idMusica) =>
       (select(versoesMusicas)
             ..where((tabela) => tabela.idMusica.equals(idMusica))

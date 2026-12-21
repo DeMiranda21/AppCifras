@@ -10,6 +10,7 @@ import 'package:appcifras/aplicacao/portas/gerador_id_versao_musica.dart';
 import 'package:appcifras/dominio/entidades/musica.dart';
 import 'package:appcifras/dominio/entidades/origem_sincronizada_versao.dart';
 import 'package:appcifras/dominio/entidades/versao_musica.dart';
+import 'package:appcifras/dominio/erros/operacao_versao_musica_nao_permitida.dart';
 import 'package:appcifras/dominio/chordpro/documento_chordpro.dart';
 import 'package:appcifras/dominio/objetos_de_valor/energia_musica.dart';
 import 'package:appcifras/dominio/objetos_de_valor/id_musica.dart';
@@ -207,6 +208,62 @@ void main() {
       }
     },
   );
+
+  test(
+    'seletor preserva origem, tom e referências durante o ciclo da alternativa',
+    () async {
+      await vincular(EstadoOrigemSincronizada.presente);
+      final local = await criar.executar(origem: principal, nome: 'Ensaio');
+      await banco.inserirListaCulto(id: 'lista', nome: 'Culto');
+      await banco.inserirItemListaCulto(
+        id: 'item',
+        idLista: 'lista',
+        idMusica: principal.idMusica.valor,
+        idVersaoMusica: local.id.valor,
+        posicao: 0,
+        tom: 'G',
+      );
+      final listar = ListarVersoesMusica(musicas, origens: sincronizacao);
+      final renomear = RenomearVersaoMusica(musicas, origens: sincronizacao);
+      final excluir = ExcluirVersaoMusica(musicas, origens: sincronizacao);
+      await renomear.executar(local.id, '  Coral  ');
+      await ArquivarVersaoMusica(musicas).executar(local.id);
+      final opcoes = await listar.paraSeletor(principal.idMusica);
+      expect(opcoes.singleWhere((v) => v.oficial).id, principal.id);
+      final arquivada = opcoes.singleWhere((v) => v.arquivada);
+      expect(arquivada.nome, 'Coral');
+      expect(arquivada.usadaEmLista, isTrue);
+      expect(arquivada.oficial, isFalse);
+      expect(
+        (await listar.executar(principal.idMusica)).single.id,
+        principal.id,
+      );
+      await expectLater(
+        excluir.executar(local.id),
+        throwsA(isA<VersaoMusicaEmUsoEmLista>()),
+      );
+      await RestaurarVersaoMusica(musicas).executar(local.id);
+      await DefinirVersaoPrincipal(musicas).executar(local.id);
+      await sincronizacao.marcarAusente(principal.id);
+      await expectLater(
+        renomear.executar(principal.id, 'Outro'),
+        throwsStateError,
+      );
+      await expectLater(excluir.executar(principal.id), throwsStateError);
+      final item = (await banco.listarItensListaCulto('lista')).single;
+      expect(item.idVersaoMusica, local.id.valor);
+      expect(item.tom, 'G');
+      expect(
+        await armazenamento.obter(local.id),
+        local.documento.conteudoOriginal,
+      );
+      expect(
+        await armazenamento.obter(principal.id),
+        principal.documento.conteudoOriginal,
+      );
+    },
+  );
+
   test('versão local mantém sobrescrita C2 e classificação local', () async {
     final local = await criar.executar(origem: principal, nome: 'Local');
     final resultado = await editar.executar(

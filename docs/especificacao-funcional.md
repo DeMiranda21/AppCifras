@@ -143,6 +143,14 @@ para voltar à versão oficial. A escolha muda a abertura padrão, a letra
 pesquisável, o símbolo e o filtro de origem. As Listas existentes mantêm a
 versão e o tom de cada item, inclusive ao salvar uma cópia a partir da Lista.
 
+Os seletores indicam a origem de cada versão. Na Biblioteca, o usuário pode
+renomear versões pessoais, inclusive a principal. Uma alternativa pode ser
+arquivada e restaurada em **Versões arquivadas**. Enquanto arquivada, continua
+disponível nas Listas que já a referenciam e fica fora das novas seleções.
+Somente alternativas pessoais sem referência em Lista oferecem **Excluir
+versão**, com confirmação definitiva. Arquivar ou excluir a alternativa
+aberta na Biblioteca volta a exibir a principal.
+
 Atualizações externas preservam os IDs e as referências das Listas. Uma
 alternativa já usada em Lista exige que o curador publique novo IdVersaoMusica
 em vez de sobrescrevê-la.

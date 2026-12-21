@@ -17,7 +17,6 @@ import '../../aplicacao/pesquisa/servico_pesquisa_musicas.dart';
 import '../../dominio/objetos_de_valor/energia_musica.dart';
 import '../../dominio/objetos_de_valor/tag_musica.dart';
 import '../../dominio/entidades/lista_culto.dart';
-import '../../dominio/entidades/versao_musica.dart';
 import '../../dominio/objetos_de_valor/id_musica.dart';
 import '../../dominio/objetos_de_valor/id_item_lista_culto.dart';
 import '../../dominio/objetos_de_valor/data_culto.dart';
@@ -203,22 +202,33 @@ class _TelaDetalheListaCultoState extends State<TelaDetalheListaCulto> {
   }
 
   Future<void> _trocarVersao(ItemDetalheListaCulto item) async {
-    final versoes = await widget.listarVersoesMusica.executar(
+    final versoes = await widget.listarVersoesMusica.paraSeletor(
       item.item.idMusica,
     );
     if (!mounted) return;
-    final escolhida = await showDialog<VersaoMusica>(
+    final escolhida = await showDialog<OpcaoVersao>(
       context: context,
       builder: (context) => SimpleDialog(
         title: const Text('Escolher versão'),
         children: [
-          for (final versao in versoes)
+          for (final versao in versoes.where((v) => !v.arquivada))
             SimpleDialogOption(
               key: ValueKey('escolher-versao-${versao.id.valor}'),
               onPressed: () => Navigator.pop(context, versao),
               child: Row(
                 children: [
-                  Expanded(child: Text(versao.nome)),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(versao.nome),
+                        Text(
+                          versao.oficial ? 'Biblioteca Oficial' : 'Pessoal',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
                   if (versao.id == item.item.idVersaoMusica)
                     const Icon(Icons.check),
                 ],

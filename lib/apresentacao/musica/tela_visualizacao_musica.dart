@@ -16,6 +16,7 @@ import '../../aplicacao/visualizacao/projetar_musica_para_visualizacao.dart';
 import '../../dominio/chordpro/documento_chordpro.dart';
 import '../../dominio/entidades/musica.dart';
 import '../../dominio/entidades/versao_musica.dart';
+import '../../dominio/erros/operacao_versao_musica_nao_permitida.dart';
 import '../../dominio/erros/musica_em_uso_em_lista.dart';
 import '../../dominio/erros/musica_nao_encontrada.dart';
 import '../../dominio/objetos_de_valor/id_item_lista_culto.dart';
@@ -28,6 +29,7 @@ import 'contexto_navegacao_lista_culto.dart';
 import '../historico/tela_historico.dart';
 import 'controle_tela_ativa.dart';
 import 'escala_visualizacao_cifra.dart';
+import 'seletor_versoes.dart';
 import 'tela_edicao_musica.dart';
 
 class TelaVisualizacaoMusica extends StatefulWidget {
@@ -44,6 +46,7 @@ class TelaVisualizacaoMusica extends StatefulWidget {
     required this.atualizarMusica,
     required this.editarVersaoMusica,
     this.definirVersaoPrincipal,
+    this.organizacaoVersoes,
     required this.excluirMusica,
     this.projetarMusicaParaVisualizacao,
     this.alterarTomExecucao,
@@ -69,6 +72,7 @@ class TelaVisualizacaoMusica extends StatefulWidget {
   final CriarVersaoMusica? criarVersaoMusica;
   final EditarVersaoMusica editarVersaoMusica;
   final DefinirVersaoPrincipal? definirVersaoPrincipal;
+  final OrganizacaoVersoes? organizacaoVersoes;
   final AtualizarMusica atualizarMusica;
   final ObterClassificacaoMusica? obterClassificacaoMusica;
   final SalvarClassificacaoMusica? salvarClassificacaoMusica;
@@ -399,82 +403,90 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
     if (listarVersoes == null || _contextoListaCulto != null) {
       return;
     }
-    final versoes = await listarVersoes.executar(_idMusicaAtual);
-    if (!mounted) {
+    final List<OpcaoVersao> versoes;
+    try {
+      versoes = await listarVersoes.paraSeletor(_idMusicaAtual);
+    } catch (_) {
+      if (mounted) _avisarVersao('Não foi possível carregar as versões.');
       return;
     }
-    final resultado = await showModalBottomSheet<Object>(
+    if (!mounted) return;
+    final resultado = await showModalBottomSheet<EscolhaVersao>(
       context: context,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final versao in versoes)
-              ListTile(
-                key: ValueKey('selecionar-versao-${versao.id.valor}'),
-                title: Text(versao.nome),
-                subtitle: versao.principal ? const Text('Principal') : null,
-                leading: versao.id == versaoAtual.id
-                    ? const Icon(Icons.check)
-                    : null,
-                trailing:
-                    versao.principal || widget.definirVersaoPrincipal == null
-                    ? null
-                    : PopupMenuButton<IdVersaoMusica>(
-                        key: ValueKey('acoes-versao-${versao.id.valor}'),
-                        tooltip: 'Opções de ${versao.nome}',
-                        onSelected: (id) => Navigator.of(context).pop(id),
-                        itemBuilder: (_) => [
-                          PopupMenuItem(
-                            value: versao.id,
-                            child: const Text('Definir como principal'),
-                          ),
-                        ],
-                      ),
-                selected: versao.id == versaoAtual.id,
-                onTap: () => Navigator.of(context).pop(versao),
-              ),
-            if (widget.criarVersaoMusica != null)
-              ListTile(
-                key: const ValueKey('criar-versao-musica'),
-                leading: const Icon(Icons.add),
-                title: const Text('Criar versão a partir desta'),
-                onTap: () => Navigator.of(context).pop(_CriarVersao()),
-              ),
-          ],
-        ),
+      builder: (_) => SeletorVersoes(
+        versoes: versoes,
+        atual: versaoAtual.id,
+        podeCriar: widget.criarVersaoMusica != null,
+        podeOrganizar: widget.organizacaoVersoes != null,
+        podeDefinirPrincipal: widget.definirVersaoPrincipal != null,
       ),
     );
-    if (!mounted) {
+    if (!mounted || resultado == null) return;
+    final (:acao, :versao) = resultado;
+    if (acao == AcaoVersao.abrir) {
+      _selecionarVersao(versao.id);
       return;
     }
-    if (resultado is VersaoMusica) {
-      _selecionarVersao(resultado.id);
-    } else if (resultado is IdVersaoMusica) {
-      setState(() => _alterandoVersao = true);
-      try {
-        await widget.definirVersaoPrincipal!.executar(resultado);
-        if (!mounted) return;
-        widget.aoAlterarBiblioteca?.call();
-        if (resultado == versaoAtual.id) {
-          setState(() => _dadosVisualizacao = _carregarDadosVisualizacao());
-        } else {
-          _selecionarVersao(resultado);
-        }
-      } catch (_) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Não foi possível definir a versão principal.'),
-            ),
-          );
-        }
-      } finally {
-        if (mounted) setState(() => _alterandoVersao = false);
-      }
-    } else if (resultado is _CriarVersao) {
+    if (acao == AcaoVersao.criar) {
       await _criarVersao(versaoAtual);
+      return;
     }
+    final nome = acao == AcaoVersao.renomear
+        ? await pedirNomeVersao(context, versao.nome)
+        : null;
+    if (!mounted || (acao == AcaoVersao.renomear && nome == null)) return;
+    if (acao == AcaoVersao.excluir &&
+        !await confirmarExclusaoVersao(context, versao.nome)) {
+      return;
+    }
+    if (!mounted) return;
+    final organizar = widget.organizacaoVersoes;
+    setState(() => _alterandoVersao = true);
+    try {
+      switch (acao) {
+        case AcaoVersao.principal:
+          await widget.definirVersaoPrincipal!.executar(versao.id);
+        case AcaoVersao.renomear:
+          await organizar!.renomear.executar(versao.id, nome!);
+        case AcaoVersao.arquivar:
+          await organizar!.arquivar.executar(versao.id);
+        case AcaoVersao.restaurar:
+          await organizar!.restaurar.executar(versao.id);
+        case AcaoVersao.excluir:
+          await organizar!.excluir.executar(versao.id);
+        case AcaoVersao.abrir:
+        case AcaoVersao.criar:
+          return;
+      }
+      if (!mounted) return;
+      widget.aoAlterarBiblioteca?.call();
+      final atual = versao.id == versaoAtual.id;
+      if (atual &&
+          (acao == AcaoVersao.arquivar || acao == AcaoVersao.excluir)) {
+        _selecionarVersao(versoes.singleWhere((v) => v.principal).id);
+      } else if (atual) {
+        setState(() => _dadosVisualizacao = _carregarDadosVisualizacao());
+      } else if (acao == AcaoVersao.principal) {
+        _selecionarVersao(versao.id);
+      }
+      if (acao != AcaoVersao.principal) _avisarVersao(acao.sucesso);
+    } on VersaoMusicaEmUsoEmLista {
+      if (mounted) {
+        _avisarVersao('A versão está em uma Lista e não pode ser excluída.');
+      }
+    } catch (_) {
+      if (mounted) {
+        _avisarVersao('Não foi possível alterar a versão. Tente novamente.');
+      }
+    } finally {
+      if (mounted) setState(() => _alterandoVersao = false);
+    }
+  }
+
+  void _avisarVersao(String mensagem) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(mensagem)));
   }
 
   void _selecionarVersao(IdVersaoMusica idVersao) {
@@ -859,8 +871,6 @@ class _TelaVisualizacaoMusicaState extends State<TelaVisualizacaoMusica> {
     return problemas;
   }
 }
-
-class _CriarVersao {}
 
 class _DadosVisualizacaoMusica {
   const _DadosVisualizacaoMusica({

@@ -1332,6 +1332,9 @@ class _RepositorioVersoesVazio
   void adicionar(VersaoMusica versao) => _versoes[versao.id] = versao;
 
   @override
+  Future<bool> estaUsadaEmLista(IdVersaoMusica id) async => false;
+
+  @override
   Future<List<VersaoMusica>> listarPorMusica(IdMusica idMusica) async =>
       _versoes.values.where((versao) => versao.idMusica == idMusica).toList();
 

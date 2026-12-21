@@ -151,7 +151,22 @@ void main() {
             aoAlterarBiblioteca: aoAlterarBiblioteca,
             listarVersoesMusica: repositorioVersoes == null
                 ? null
-                : ListarVersoesMusica(repositorioVersoes),
+                : ListarVersoesMusica(
+                    repositorioVersoes,
+                    origens: repositorioOrigens,
+                  ),
+            organizacaoVersoes: (
+              renomear: RenomearVersaoMusica(
+                versoesEdicao,
+                origens: repositorioOrigens,
+              ),
+              arquivar: ArquivarVersaoMusica(versoesEdicao),
+              restaurar: RestaurarVersaoMusica(versoesEdicao),
+              excluir: ExcluirVersaoMusica(
+                versoesEdicao,
+                origens: repositorioOrigens,
+              ),
+            ),
             criarVersaoMusica:
                 repositorioVersoes == null || geradorIdVersao == null
                 ? null
@@ -1330,6 +1345,125 @@ void main() {
     },
   );
 
+  group('organização de versões', () {
+    late Musica original;
+    late _RepositorioVersoesMemoria versoes;
+    late VersaoMusica pessoal;
+
+    setUp(() {
+      original = musica('[C]Original');
+      pessoal = VersaoMusica(
+        id: IdVersaoMusica('pessoal'),
+        idMusica: original.id,
+        nome: 'Ensaio',
+        documento: parser.interpretar(
+          '{title: Grande é o Senhor}\n{artist: Exemplo}\n{key: D}\n[D]Alternativa',
+        ),
+        principal: false,
+        arquivada: false,
+      );
+      versoes = _RepositorioVersoesMemoria([original.versaoPrincipal, pessoal]);
+    });
+
+    Future<void> tocar(WidgetTester tester, Finder alvo) async {
+      await tester.ensureVisible(alvo);
+      await tester.tap(alvo);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> abrir(WidgetTester tester) =>
+        tocar(tester, find.byKey(const ValueKey('seletor-versoes-musica')));
+
+    Future<void> montar(WidgetTester tester) async {
+      await montarTelaComRepositorio(
+        tester,
+        _RepositorioMemoria(original),
+        repositorioVersoes: versoes,
+        repositorioOrigens: _OrigemOficial(original.versaoPrincipal.id),
+      );
+      await tester.pumpAndSettle();
+      await abrir(tester);
+      expect(find.text('Biblioteca Oficial · Principal'), findsOneWidget);
+      expect(
+        find.byKey(
+          ValueKey('acoes-versao-${original.versaoPrincipal.id.valor}'),
+        ),
+        findsNothing,
+      );
+      await tocar(tester, find.text('Ensaio'));
+    }
+
+    Future<void> menu(WidgetTester tester) =>
+        tocar(tester, find.byKey(const ValueKey('acoes-versao-pessoal')));
+
+    testWidgets('renomeia a aberta, preserva o ID e rejeita espaços', (
+      tester,
+    ) async {
+      await montar(tester);
+      await abrir(tester);
+      expect(find.text('Pessoal'), findsOneWidget);
+      await menu(tester);
+      await tocar(tester, find.text('Renomear'));
+      await tester.enterText(find.byType(TextFormField), '   ');
+      await tester.pump();
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Salvar'))
+            .onPressed,
+        isNull,
+      );
+      await tester.enterText(find.byType(TextFormField), '  Acústica  ');
+      await tester.pump();
+      await tocar(tester, find.text('Salvar'));
+      expect(find.text('Versão: Acústica'), findsOneWidget);
+      expect(versoes.versoes.last.id, pessoal.id);
+      expect(find.text('Tom: D'), findsOneWidget);
+    });
+
+    testWidgets('usada só pode ser arquivada e restaurada, nunca excluída', (
+      tester,
+    ) async {
+      versoes.usadas.add(pessoal.id);
+      await montar(tester);
+      await abrir(tester);
+      expect(find.text('Pessoal · Em Lista'), findsOneWidget);
+      await menu(tester);
+      expect(find.text('Excluir versão'), findsNothing);
+      await tocar(tester, find.text('Arquivar'));
+      expect(find.text('Tom: C'), findsOneWidget);
+      await abrir(tester);
+      expect(find.text('Ensaio'), findsNothing);
+      await tocar(tester, find.text('Versões arquivadas'));
+      expect(
+        find.byKey(const ValueKey('selecionar-versao-pessoal')),
+        findsNothing,
+      );
+      await menu(tester);
+      expect(find.text('Definir como principal'), findsNothing);
+      expect(find.text('Excluir versão'), findsNothing);
+      await tocar(tester, find.text('Restaurar'));
+      await abrir(tester);
+      await tocar(tester, find.text('Ensaio'));
+      expect(find.text('Tom: D'), findsOneWidget);
+    });
+
+    testWidgets('excluir exige confirmação e retorna à principal', (
+      tester,
+    ) async {
+      await montar(tester);
+      for (final confirmar in [false, true]) {
+        await abrir(tester);
+        await menu(tester);
+        await tocar(tester, find.text('Excluir versão'));
+        expect(find.text('Excluir versão?'), findsOneWidget);
+        expect(versoes.versoes, hasLength(2));
+        await tocar(tester, find.text(confirmar ? 'Excluir' : 'Cancelar'));
+        expect(find.text(confirmar ? 'Tom: C' : 'Tom: D'), findsOneWidget);
+      }
+      expect(versoes.versoes.single.id, original.versaoPrincipal.id);
+    });
+  });
+
   testWidgets('promover a cópia na Lista mantém a cifra e o tom do item', (
     tester,
   ) async {
@@ -1759,7 +1893,21 @@ class _RepositorioVersoesMemoria implements RepositorioVersoesMusicas {
   Future<bool> estaUsadaEmLista(IdVersaoMusica id) async => usadas.contains(id);
 
   @override
-  Future<void> renomear(IdVersaoMusica id, String nome) async {}
+  Future<void> renomear(IdVersaoMusica id, String nome) async =>
+      _alterar(id, nome: nome);
+
+  void _alterar(IdVersaoMusica id, {String? nome, bool? arquivada}) {
+    final indice = versoes.indexWhere((v) => v.id == id);
+    final v = versoes[indice];
+    versoes[indice] = VersaoMusica(
+      id: id,
+      idMusica: v.idMusica,
+      nome: nome ?? v.nome,
+      documento: v.documento,
+      principal: v.principal,
+      arquivada: arquivada ?? v.arquivada,
+    );
+  }
 
   @override
   Future<void> definirComoPrincipal(IdVersaoMusica id) async {
@@ -1777,13 +1925,16 @@ class _RepositorioVersoesMemoria implements RepositorioVersoesMusicas {
   }
 
   @override
-  Future<void> arquivar(IdVersaoMusica id) async {}
+  Future<void> arquivar(IdVersaoMusica id) async =>
+      _alterar(id, arquivada: true);
 
   @override
-  Future<void> restaurar(IdVersaoMusica id) async {}
+  Future<void> restaurar(IdVersaoMusica id) async =>
+      _alterar(id, arquivada: false);
 
   @override
-  Future<void> excluirVersao(IdVersaoMusica id) async {}
+  Future<void> excluirVersao(IdVersaoMusica id) async =>
+      versoes.removeWhere((v) => v.id == id);
 }
 
 class _GeradorIdVersaoFake implements GeradorIdVersaoMusica {

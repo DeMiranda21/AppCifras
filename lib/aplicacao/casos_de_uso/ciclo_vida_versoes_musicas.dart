@@ -28,10 +28,15 @@ class AvaliarPoliticaEdicaoVersao {
 }
 
 class RenomearVersaoMusica {
-  const RenomearVersaoMusica(this._repositorio);
+  const RenomearVersaoMusica(this._repositorio, {this.origens});
+  final RepositorioOrigensSincronizadas? origens;
   final RepositorioVersoesMusicas _repositorio;
-  Future<void> executar(IdVersaoMusica id, String nome) =>
-      _repositorio.renomear(id, nome);
+  Future<void> executar(IdVersaoMusica id, String nome) async {
+    if (await origens?.obterPorVersao(id) != null) {
+      throw StateError('A versão oficial não pode ser renomeada.');
+    }
+    await _repositorio.renomear(id, nome);
+  }
 }
 
 class DefinirVersaoPrincipal {
@@ -54,7 +59,20 @@ class RestaurarVersaoMusica {
 }
 
 class ExcluirVersaoMusica {
-  const ExcluirVersaoMusica(this._repositorio);
+  const ExcluirVersaoMusica(this._repositorio, {this.origens});
+  final RepositorioOrigensSincronizadas? origens;
   final RepositorioVersoesMusicas _repositorio;
-  Future<void> executar(IdVersaoMusica id) => _repositorio.excluirVersao(id);
+  Future<void> executar(IdVersaoMusica id) async {
+    if (await origens?.obterPorVersao(id) != null) {
+      throw StateError('A versão oficial não pode ser excluída.');
+    }
+    await _repositorio.excluirVersao(id);
+  }
 }
+
+typedef OrganizacaoVersoes = ({
+  RenomearVersaoMusica renomear,
+  ArquivarVersaoMusica arquivar,
+  RestaurarVersaoMusica restaurar,
+  ExcluirVersaoMusica excluir,
+});
